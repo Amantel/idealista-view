@@ -67,6 +67,10 @@ async function scrapeDetail(page, id, searchKey, db) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await pause();
   await guard(page, `detail-${id}`);
+  return scrapeDetailLoaded(page, id, searchKey, db, url);
+}
+
+async function scrapeDetailLoaded(page, id, searchKey, db, url) {
   let detail;
   try {
     detail = await extractDetail(page);
@@ -150,7 +154,31 @@ async function main() {
       const fresh = [...liveIds].filter((id) => !known.has(id));
       console.log(`  ${liveIds.size} live, ${fresh.length} new`);
 
-      for (const id of fresh) await scrapeDetail(page, id, search.key, db);
+      // Details in parallel tabs — each worker owns one page, pulls from a
+      // shared queue. Politeness pauses stay per-tab.
+      const queue = [...fresh];
+      const nTabs = Math.max(1, Math.min(cfg.scraper.maxTabs, queue.length));
+      const workers = [];
+      for (let w = 0; w < nTabs; w += 1) {
+        workers.push(
+          (async () => {
+            const tab = w === 0 ? page : await page.context().newPage();
+            try {
+              for (let id = queue.shift(); id != null; id = queue.shift()) {
+                try {
+                  await scrapeDetail(tab, id, search.key, db);
+                } catch (e) {
+                  if (/BLOCKED/.test(e.message)) throw e;
+                  console.error(`  detail ${id} failed: ${e.message.slice(0, 120)}`);
+                }
+              }
+            } finally {
+              if (w !== 0) await tab.close();
+            }
+          })()
+        );
+      }
+      await Promise.all(workers);
 
       const goneIds = [...known].filter((id) => !liveIds.has(id));
       if (goneIds.length) {
