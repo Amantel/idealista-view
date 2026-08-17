@@ -1,0 +1,272 @@
+/* idealista-view client. Vanilla JS, no build step. All strings via /api/i18n. */
+
+let STRINGS = {};
+const t = (key) => STRINGS[key] ?? key;
+
+const state = {
+  sort: 'commute',
+  includeHidden: false,
+};
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const child of children) {
+    if (child != null) node.append(child);
+  }
+  return node;
+}
+
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    let msg = `${res.status}`;
+    try {
+      msg = (await res.json()).error ?? msg;
+    } catch { /* keep status */ }
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+/* ---------- listings ---------- */
+
+function commuteBadge(listing) {
+  const c = listing.commute;
+  if (!c || typeof c.totalMin !== 'number') {
+    return el('span', { class: 'badge badge-muted', text: t('listing.noCommute') });
+  }
+  const approx = listing.locPrecision !== 'exact' ? '~' : '';
+  return el('span', {
+    class: 'badge badge-commute',
+    title: c.text ?? '',
+    text: `⚡ ${approx}${c.totalMin} ${t('listing.min')}`,
+  });
+}
+
+function isNew(listing) {
+  const ts = Date.parse(listing.firstSeen);
+  return Number.isFinite(ts) && Date.now() - ts < 24 * 3600 * 1000;
+}
+
+function renderCard(listing) {
+  const photo = listing.photos[0]
+    ? el('img', { class: 'card-photo', src: listing.photos[0], loading: 'lazy', alt: '' })
+    : el('div', { class: 'card-photo card-photo-empty' });
+
+  const badges = el('div', { class: 'badges' }, commuteBadge(listing));
+  if (isNew(listing)) badges.append(el('span', { class: 'badge badge-new', text: t('listing.new') }));
+  if (listing.status === 'gone') {
+    badges.append(el('span', { class: 'badge badge-muted', text: t('listing.gone') }));
+  }
+  if (listing.locPrecision && listing.locPrecision !== 'exact') {
+    badges.append(el('span', { class: 'badge badge-muted', text: t('listing.approx') }));
+  }
+
+  const likeBtn = el('button', {
+    class: `icon-btn like ${listing.liked ? 'active' : ''}`,
+    title: t('actions.like'),
+    text: '♥',
+    onclick: async () => {
+      await api(`/api/listings/${listing.idealistaId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ liked: !listing.liked }),
+      });
+      loadListings();
+    },
+  });
+
+  const hideBtn = el('button', {
+    class: `icon-btn hide ${listing.hidden ? 'active' : ''}`,
+    title: listing.hidden ? t('actions.unhide') : t('actions.hide'),
+    text: '✕',
+    onclick: async () => {
+      await api(`/api/listings/${listing.idealistaId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hidden: !listing.hidden }),
+      });
+      loadListings();
+    },
+  });
+
+  return el(
+    'article',
+    { class: `card ${listing.hidden ? 'is-hidden' : ''}` },
+    photo,
+    el(
+      'div',
+      { class: 'card-body' },
+      el(
+        'div',
+        { class: 'card-head' },
+        el('a', {
+          class: 'card-title',
+          href: listing.url ?? '#',
+          target: '_blank',
+          rel: 'noopener',
+          title: t('actions.openIdealista'),
+          text: listing.title ?? listing.idealistaId,
+        }),
+        el('div', { class: 'card-actions' }, likeBtn, hideBtn)
+      ),
+      el(
+        'div',
+        { class: 'card-meta' },
+        listing.price != null
+          ? el('span', { class: 'price', text: `${listing.price.toLocaleString('ru-RU')} €` })
+          : null,
+        badges
+      ),
+      listing.features?.length
+        ? el('div', { class: 'features', text: listing.features.join(' · ') })
+        : null,
+      listing.description
+        ? el('p', { class: 'description', text: listing.description })
+        : null
+    )
+  );
+}
+
+async function loadListings() {
+  const list = document.getElementById('list');
+  const params = new URLSearchParams({
+    sort: state.sort,
+    includeHidden: state.includeHidden ? '1' : '0',
+  });
+  const listings = await api(`/api/listings?${params}`);
+  list.replaceChildren();
+  if (listings.length === 0) {
+    list.append(el('p', { class: 'empty', text: t('list.empty') }));
+    return;
+  }
+  for (const listing of listings) list.append(renderCard(listing));
+}
+
+/* ---------- filters panel ---------- */
+
+const ROOM_OPTIONS = ['estudio', '1', '2', '3'];
+
+function roomChecked(rooms, value) {
+  if (!Array.isArray(rooms)) return false;
+  const norm = (r) =>
+    r === 'estudio' || r === 'studio' || r === 0 || r === '0' ? 'estudio' : String(r);
+  return rooms.map(norm).includes(value);
+}
+
+function renderSearch(search) {
+  const priceInput = el('input', {
+    type: 'number',
+    min: '0',
+    step: '50',
+    value: search.idealistaFilters?.priceMax ?? '',
+  });
+
+  const roomBoxes = ROOM_OPTIONS.map((value) => {
+    const box = el('input', { type: 'checkbox', value });
+    box.checked = roomChecked(search.idealistaFilters?.rooms, value);
+    return el(
+      'label',
+      { class: 'room-box' },
+      box,
+      el('span', { text: value === 'estudio' ? t('filters.rooms.studio') : value })
+    );
+  });
+
+  const urlList = el('ul', { class: 'url-list' });
+  const showUrls = (urls) => {
+    urlList.replaceChildren();
+    for (const url of urls ?? []) {
+      urlList.append(
+        el('li', {}, el('a', { href: url, target: '_blank', rel: 'noopener', text: url }))
+      );
+    }
+  };
+  showUrls(search.idealistaUrls);
+
+  const status = el('span', { class: 'filter-status' });
+
+  const rebuildBtn = el('button', {
+    class: 'rebuild-btn',
+    text: t('filters.rebuild'),
+    onclick: async () => {
+      status.textContent = '…';
+      const rooms = roomBoxes
+        .map((label) => label.querySelector('input'))
+        .filter((box) => box.checked)
+        .map((box) => box.value);
+      try {
+        const body = { rooms };
+        if (priceInput.value !== '') body.priceMax = Number(priceInput.value);
+        const result = await api(`/api/searches/${encodeURIComponent(search.key)}/filters`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        showUrls(result.idealistaUrls);
+        status.textContent = '';
+      } catch (err) {
+        status.textContent = `${t('filters.error')}: ${err.message}`;
+      }
+    },
+  });
+
+  return el(
+    'section',
+    { class: 'search-block' },
+    el('h2', { text: `${t('filters.title')} — ${search.key}` }),
+    el(
+      'div',
+      { class: 'filter-row' },
+      el('label', { class: 'price-label' }, el('span', { text: t('filters.priceMax') }), priceInput),
+      el('span', { class: 'rooms-label', text: t('filters.rooms') }),
+      ...roomBoxes,
+      rebuildBtn,
+      status
+    ),
+    el('h3', { text: t('filters.urls') }),
+    urlList
+  );
+}
+
+async function loadSearches() {
+  const container = document.getElementById('filters');
+  const searches = await api('/api/searches');
+  container.replaceChildren();
+  for (const search of searches) container.append(renderSearch(search));
+}
+
+/* ---------- init ---------- */
+
+async function init() {
+  STRINGS = await api('/api/i18n');
+  document.title = t('list.title');
+  document.getElementById('appTitle').textContent = t('list.title');
+  document.getElementById('sortLabel').textContent = t('list.sortLabel');
+  document.getElementById('showHiddenLabel').textContent = t('list.showHidden');
+  for (const opt of document.querySelectorAll('[data-i18n]')) {
+    opt.textContent = t(opt.dataset.i18n);
+  }
+
+  document.getElementById('sortSelect').addEventListener('change', (e) => {
+    state.sort = e.target.value;
+    loadListings();
+  });
+  document.getElementById('showHidden').addEventListener('change', (e) => {
+    state.includeHidden = e.target.checked;
+    loadListings();
+  });
+
+  await Promise.all([loadListings(), loadSearches()]);
+}
+
+init().catch((err) => {
+  document.getElementById('list').textContent = String(err);
+});

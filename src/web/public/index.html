@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>idealista-view</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="appTitle"></h1>
+    <div class="controls">
+      <label class="sort-label"><span id="sortLabel"></span>
+        <select id="sortSelect">
+          <option value="commute" data-i18n="list.sort.commute"></option>
+          <option value="price" data-i18n="list.sort.price"></option>
+          <option value="date" data-i18n="list.sort.date"></option>
+        </select>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="showHidden">
+        <span id="showHiddenLabel"></span>
+      </label>
+    </div>
+  </header>
+
+  <section id="filters" class="filters"></section>
+
+  <main id="list" class="list"></main>
+
+  <script src="app.js"></script>
+</body>
+</html>

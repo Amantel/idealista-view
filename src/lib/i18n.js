@@ -10,11 +10,20 @@ const STRINGS = {
     'listing.walk': 'пешком',
     'listing.transfer': 'пересадка',
     'listing.min': 'мин',
+    'listing.noCommute': 'маршрут не рассчитан',
+    'list.empty': 'Пока пусто',
+    'list.showHidden': 'Показывать скрытые',
+    'list.sortLabel': 'Сортировка',
+    'filters.title': 'Фильтры поиска',
     'filters.priceMax': 'Цена до',
     'filters.rooms': 'Комнаты',
+    'filters.rooms.studio': 'Студия',
     'filters.rebuild': 'Пересобрать ссылки',
+    'filters.urls': 'Ссылки поиска',
+    'filters.error': 'Не получилось обновить фильтры',
     'actions.like': 'Нравится',
     'actions.hide': 'Скрыть',
+    'actions.unhide': 'Вернуть',
     'actions.openIdealista': 'Открыть на idealista'
   }
   // en/es reserved — add locales here, same keys
@@ -24,4 +33,9 @@ const locale = 'ru';
 
 export function t(key) {
   return STRINGS[locale]?.[key] ?? key;
+}
+
+/** Full strings map for the current (or given) locale — served to the web client. */
+export function getStrings(loc = locale) {
+  return STRINGS[loc] ?? STRINGS.ru;
 }
