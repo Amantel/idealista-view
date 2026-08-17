@@ -30,7 +30,11 @@ export async function buildPatterns(db, { serviceWindow } = {}) {
 
   for (const [routeId, route] of routes) {
     const trips = await tripsCol.find({ routeId }).limit(MAX_TRIPS_PER_PATTERN * 4).toArray();
-    for (const pass of ['windowed', 'fallback']) {
+    // Fallback (unfiltered trips) only for template-based metro/rail feeds.
+    // Buses whose every trip is outside the window (night lines N*) must drop.
+    const mode = route.type != null ? modeOf(route.type) : 'bus';
+    const passes = mode === 'bus' ? ['windowed'] : ['windowed', 'fallback'];
+    for (const pass of passes) {
       let sampled = 0;
       for (const trip of trips) {
         if (sampled >= MAX_TRIPS_PER_PATTERN) break;
