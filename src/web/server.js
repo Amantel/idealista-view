@@ -169,6 +169,21 @@ export function createApp(db) {
     }
   });
 
+  app.get('/api/map-data', async (req, res, next) => {
+    try {
+      // single search doc for now; map page draws its zones + target
+      const search = await db.collection('searches').findOne({});
+      if (!search) return res.status(404).json({ error: 'no search configured' });
+      res.json({
+        target: search.config?.target ?? null,
+        polygons: search.polygons ?? [],
+        walkZone: search.preview?.walkZone ?? null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.post('/api/searches/:key/filters', async (req, res, next) => {
     try {
       const search = await db.collection('searches').findOne({ key: req.params.key });

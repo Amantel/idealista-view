@@ -1,0 +1,286 @@
+/* ============================================================
+   idealista-view — map page. Builds on style.css («Madrid
+   editorial»): full-height Leaflet map, editorial popups.
+   ============================================================ */
+
+.map-page {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.map-page .topbar {
+  position: static;
+  flex-shrink: 0;
+}
+
+.view-link {
+  font: 600 12px/1 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--terra);
+  border: 1px solid var(--terra);
+  border-radius: 999px;
+  padding: 7px 14px;
+  transition: all 0.15s ease;
+}
+
+.view-link:hover {
+  background: var(--terra);
+  color: #fbf5ee;
+  transform: translateY(-1px);
+}
+
+.map-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-2);
+  font: 400 13px/1.45 var(--body);
+}
+
+/* ---------- top-left control panel ---------- */
+
+.map-panel {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.panel-toggle,
+.panel-price {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.panel-price input {
+  width: 84px;
+}
+
+.panel-count {
+  font-size: 12px;
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+
+.panel-count b {
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+.panel-legend {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+}
+
+.legend-item {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.l-near { background: var(--verd); }
+.l-mid { background: var(--amber); }
+.l-far { background: var(--rust); }
+
+/* ---------- college marker ---------- */
+
+.college-icon {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.college-dot {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--terra);
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 1.5px var(--terra), var(--shadow);
+}
+
+.college-label {
+  font: 600 10px/1.2 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--terra-deep);
+  background: color-mix(in srgb, var(--paper) 85%, transparent);
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+
+/* ---------- liked ♥ overlay ---------- */
+
+.heart-icon {
+  color: var(--terra);
+  font-size: 12px;
+  line-height: 1;
+  text-shadow:
+    -1px -1px 0 var(--paper), 1px -1px 0 var(--paper),
+    -1px 1px 0 var(--paper), 1px 1px 0 var(--paper);
+  pointer-events: none;
+}
+
+/* ---------- popup mini-card ---------- */
+
+.listing-popup .leaflet-popup-content-wrapper {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lift);
+  padding: 0;
+  overflow: hidden;
+}
+
+.listing-popup .leaflet-popup-content {
+  margin: 0;
+  font: 400 13px/1.45 var(--body);
+}
+
+.listing-popup .leaflet-popup-tip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.listing-popup a.leaflet-popup-close-button {
+  color: var(--muted);
+  padding: 6px 8px 0 0;
+}
+
+.popup-card {
+  width: 232px;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-photo {
+  display: block;
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.popup-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.popup-title {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.popup-title:hover {
+  color: var(--terra);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.popup-price {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--terra);
+}
+
+.popup-commute {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--verd-deep);
+  font-weight: 500;
+}
+
+.popup-commute .popup-muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.popup-gmaps {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--verd);
+  text-decoration: none;
+  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+}
+
+.popup-gmaps:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Leaflet chrome in theme colors */
+
+.leaflet-bar a {
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom-color: var(--line);
+}
+
+.leaflet-bar a:hover {
+  background: var(--surface-2);
+  color: var(--terra);
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--paper) 75%, transparent);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .map-panel {
+    top: 8px;
+    left: 8px;
+    padding: 10px 12px;
+  }
+}
