@@ -23,6 +23,7 @@ const STRINGS = {
     'filters.urls': 'Ссылки поиска',
     'filters.error': 'Не получилось обновить фильтры',
     'actions.like': 'Нравится',
+    'actions.likeOnIdealista': 'Открыть на idealista — лайк там, синк подтянет',
     'actions.hide': 'Скрыть',
     'actions.unhide': 'Вернуть',
     'actions.openIdealista': 'Открыть на idealista'

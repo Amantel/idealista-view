@@ -714,3 +714,5 @@ input[type="checkbox"] {
     display: none;
   }
 }
+
+.like-indicator { cursor: default; display: inline-flex; align-items: center; justify-content: center; }

@@ -12,8 +12,9 @@
     "scrape": "node src/scraper/scrape.js",
     "enrich": "node src/enrich/enrich.js",
     "web": "node src/web/server.js",
-    "daily": "node src/scraper/scrape.js && node src/enrich/enrich.js",
-    "test": "node --test 'test/*.test.js'"
+    "daily": "node src/scraper/scrape.js && node src/scraper/sync-idealista-lists.js && node src/enrich/enrich.js",
+    "test": "node --test 'test/*.test.js'",
+    "sync-favs": "node src/scraper/sync-idealista-lists.js"
   },
   "dependencies": {
     "@mapbox/polyline": "^1.2.1",

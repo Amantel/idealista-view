@@ -121,19 +121,11 @@ function renderCard(listing) {
     badges.append(el('span', { class: 'badge badge-muted', text: t('listing.approx') }));
   }
 
-  const likeBtn = el('button', {
-    class: `icon-btn like ${listing.liked ? 'active' : ''}`,
-    title: t('actions.like'),
-    text: '♥',
-    onclick: async () => {
-      await api(`/api/listings/${listing.idealistaId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ liked: !listing.liked }),
-      });
-      loadListings();
-    },
-  });
+  // Favourites live on idealista and arrive via one-way sync: ♥ is a pure
+  // indicator (shown only when the listing is favourited there), not a control.
+  const likeBtn = listing.liked
+    ? el('span', { class: 'icon-btn like active like-indicator', title: t('actions.like'), text: '♥' })
+    : null;
 
   const hideBtn = el('button', {
     class: `icon-btn hide ${listing.hidden ? 'active' : ''}`,
