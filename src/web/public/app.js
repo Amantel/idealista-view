@@ -167,9 +167,32 @@ function renderCard(listing) {
   // «обновить» link re-orders a fresh review.
   const aiBlock = el('div', { class: 'ai-block' });
   const runReview = async (trigger) => {
-    trigger.disabled = true;
     const restore = trigger.textContent;
-    trigger.textContent = t('ai.running');
+    // Live progress: elapsed seconds + rotating stage hints. The server call is
+    // a single blocking request (no queue), so the stages are honest theatre —
+    // they mirror what the model actually does, just not synchronised.
+    const stages = [
+      t('ai.stage.read'),
+      t('ai.stage.photos'),
+      t('ai.stage.compare'),
+      t('ai.stage.verdict'),
+    ];
+    const stageEl = el('span', { class: 'ai-stage', text: stages[0] });
+    const clockEl = el('span', { class: 'ai-clock', text: '0:00' });
+    aiBlock.replaceChildren(
+      el('div', { class: 'ai-progress' },
+        el('span', { class: 'ai-pulse', 'aria-hidden': 'true' }),
+        stageEl,
+        clockEl,
+        el('span', { class: 'ai-eta', text: t('ai.eta') })
+      )
+    );
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const s = Math.floor((Date.now() - started) / 1000);
+      clockEl.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      stageEl.textContent = stages[Math.min(Math.floor(s / 20), stages.length - 1)];
+    }, 1000);
     try {
       const ai = await api(`/api/listings/${listing.idealistaId}/ai-review`, { method: 'POST' });
       if (ai.verdict === 'error') {
@@ -179,6 +202,8 @@ function renderCard(listing) {
       }
     } catch (err) {
       renderAiError(err.message, restore);
+    } finally {
+      clearInterval(timer);
     }
   };
   const orderButton = (label) =>

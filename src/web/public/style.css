@@ -754,3 +754,18 @@ input[type="checkbox"] {
 .ai-head { display: flex; gap: 10px; align-items: center; }
 .ai-redo { background: none; border: none; color: var(--muted, #6b6b6b); font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
 .ai-redo:disabled { cursor: wait; opacity: 0.6; }
+
+.ai-progress { display: flex; gap: 10px; align-items: center; margin: 8px 0; font-size: 13px; }
+.ai-pulse {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--terra, #C2502B);
+  animation: ai-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ai-pulse {
+  0%, 100% { transform: scale(0.7); opacity: 0.5; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+.ai-stage { font-weight: 500; }
+.ai-clock { font-variant-numeric: tabular-nums; color: var(--muted, #6b6b6b); }
+.ai-eta { color: var(--muted, #6b6b6b); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .ai-pulse { animation: none; } }
