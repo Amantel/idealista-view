@@ -21,6 +21,20 @@
     "pauseMsMax": 5000
   },
   "gtfs": {
-    "feeds": []
+    "feeds": [
+      {
+        "name": "metro",
+        "url": "https://crtm.maps.arcgis.com/sharing/rest/content/items/5c7f2951962540d69ffe8f640d94c246/data"
+      },
+      {
+        "name": "emt",
+        "url": "https://crtm.maps.arcgis.com/sharing/rest/content/items/868df0e58fca47e79b942902dffd7da0/data"
+      },
+      {
+        "name": "cercanias",
+        "url": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
+        "bbox": [-4.6, 39.9, -2.9, 41.2]
+      }
+    ]
   }
 }

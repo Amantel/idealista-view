@@ -1,0 +1,6 @@
+﻿stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station
+par_4_1,1,"MONCLOA, INTERCAMBIADOR",Calle Princesa 98,40.43498,-3.71944,A,,0,est_90_1
+par_4_2,2,ARGÜELLES,Calle Alberto Aguilera 1,40.43056,-3.71611,A,,0,est_90_2
+est_90_1,,MONCLOA,,40.43498,-3.71944,A,,1,
+acc_4_1_1,,Moncloa entrance,,40.43490,-3.71950,,,2,est_90_1
+par_4_3,3,FARAWAY,,52.5,13.4,A,,0,
