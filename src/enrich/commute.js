@@ -54,7 +54,7 @@ export function commuteText(commute, { approx = false } = {}) {
     if (l.kind === 'walk') parts.push(`${Math.round(l.min)} ${t('listing.min')} ${t('listing.walk')}`);
     else if (l.kind === 'ride') {
       const names = l.fromName ? ` (${l.fromName} → ${l.toName})` : '';
-      parts.push(`${l.line}${names} ×${l.stopsCount}`);
+      parts.push(`${lineLabel(l)}${names} ×${l.stopsCount}`);
     } else if (l.kind === 'transfer') parts.push(t('listing.transfer'));
   }
   const prefix = approx ? '~' : '';
@@ -70,6 +70,11 @@ export function commuteShortText(commute, { approx = false } = {}) {
   const prefix = approx ? '~' : '';
   const total = `${prefix}${Math.round(commute.totalMin)} ${t('listing.min')}`;
   if (commute.kind === 'walk') return `${total} ${t('listing.walk')}`;
-  const lines = commute.legs.filter((l) => l.kind === 'ride').map((l) => l.line);
+  const lines = commute.legs.filter((l) => l.kind === 'ride').map(lineLabel);
   return `${total} · ${lines.join('+')}`;
+}
+
+/** Metro lines get an L prefix («L7»); buses/cercanías keep raw names. */
+function lineLabel(l) {
+  return l.mode === 'metro' && !/^L/i.test(l.line) ? `L${l.line}` : l.line;
 }

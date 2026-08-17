@@ -26,6 +26,7 @@ function trimListing(doc) {
     photos: (doc.photos ?? []).slice(0, 4),
     description: (doc.description ?? '').slice(0, 300),
     locPrecision: doc.locPrecision ?? null,
+    loc: doc.loc ?? null,
     commute: doc.commute ?? null,
     firstSeen: doc.firstSeen ?? null,
     status: doc.status ?? null,
@@ -142,6 +143,7 @@ export function createApp(db) {
           key: d.key,
           idealistaFilters: d.config?.idealistaFilters ?? {},
           idealistaUrls: d.idealistaUrls ?? [],
+          target: d.config?.target ?? null,
         }))
       );
     } catch (err) {

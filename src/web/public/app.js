@@ -8,6 +8,7 @@ const state = {
   includeHidden: false,
   priceMax: null, // live filter on the displayed list
   rooms: null, // Set('estudio','1','2','3') or null = all
+  target: null, // {lat, lng} of the college, from /api/searches
 };
 
 function listingRoomsKey(listing) {
@@ -82,10 +83,18 @@ function renderCard(listing) {
     ? el('img', { class: 'card-photo', src: listing.photos[0], loading: 'lazy', alt: '' })
     : el('div', { class: 'card-photo card-photo-empty' });
 
-  const routeDetail = el('div', {
-    class: 'route-detail',
-    text: listing.commute?.text ?? '',
-  });
+  const routeDetail = el('div', { class: 'route-detail' },
+    el('span', { text: listing.commute?.text ?? '' })
+  );
+  if (state.target && listing.loc?.coordinates) {
+    const [lng, lat] = listing.loc.coordinates;
+    const gmaps =
+      `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}` +
+      `&destination=${state.target.lat},${state.target.lng}&travelmode=transit`;
+    routeDetail.append(
+      el('a', { class: 'gmaps-link', href: gmaps, target: '_blank', rel: 'noopener', text: '🗺 Google Maps' })
+    );
+  }
   routeDetail.hidden = true;
 
   const badges = el('div', { class: 'badges' }, commuteBadge(listing, routeDetail));
@@ -281,6 +290,7 @@ function renderSearch(search) {
 async function loadSearches() {
   const container = document.getElementById('filters');
   const searches = await api('/api/searches');
+  state.target = searches[0]?.target ?? searches[0]?.config?.target ?? null;
   container.replaceChildren();
   for (const search of searches) container.append(renderSearch(search));
 }
