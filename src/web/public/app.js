@@ -6,7 +6,25 @@ const t = (key) => STRINGS[key] ?? key;
 const state = {
   sort: 'commute',
   includeHidden: false,
+  priceMax: null, // live filter on the displayed list
+  rooms: null, // Set('estudio','1','2','3') or null = all
 };
+
+function listingRoomsKey(listing) {
+  const text = `${listing.title ?? ''} ${listing.features?.join(' ') ?? ''}`.toLowerCase();
+  if (/studio|estudio/.test(text)) return 'estudio';
+  const m = text.match(/(\d+)\s*(?:bed|dorm|hab)/);
+  return m ? String(Math.min(Number(m[1]), 9)) : null;
+}
+
+function passesLiveFilters(listing) {
+  if (state.priceMax != null && listing.price != null && listing.price > state.priceMax) return false;
+  if (state.rooms && state.rooms.size > 0) {
+    const key = listingRoomsKey(listing);
+    if (key != null && !state.rooms.has(key)) return false;
+  }
+  return true;
+}
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -141,7 +159,7 @@ async function loadListings() {
     sort: state.sort,
     includeHidden: state.includeHidden ? '1' : '0',
   });
-  const listings = await api(`/api/listings?${params}`);
+  const listings = (await api(`/api/listings?${params}`)).filter(passesLiveFilters);
   list.replaceChildren();
   if (listings.length === 0) {
     list.append(el('p', { class: 'empty', text: t('list.empty') }));
@@ -162,15 +180,28 @@ function roomChecked(rooms, value) {
 }
 
 function renderSearch(search) {
+  // Inputs filter the displayed list immediately; the rebuild button
+  // additionally regenerates the idealista search URLs with these values.
+  const syncLiveFilters = () => {
+    state.priceMax = priceInput.value === '' ? null : Number(priceInput.value);
+    const checked = roomBoxes
+      .map((label) => label.querySelector('input'))
+      .filter((box) => box.checked)
+      .map((box) => box.value);
+    state.rooms = checked.length ? new Set(checked) : null;
+    loadListings();
+  };
+
   const priceInput = el('input', {
     type: 'number',
     min: '0',
     step: '50',
     value: search.idealistaFilters?.priceMax ?? '',
+    oninput: () => syncLiveFilters(),
   });
 
   const roomBoxes = ROOM_OPTIONS.map((value) => {
-    const box = el('input', { type: 'checkbox', value });
+    const box = el('input', { type: 'checkbox', value, onchange: () => syncLiveFilters() });
     box.checked = roomChecked(search.idealistaFilters?.rooms, value);
     return el(
       'label',

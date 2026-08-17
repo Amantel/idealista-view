@@ -28,7 +28,7 @@ export function parseDetailHtml(html) {
     .filter(Boolean)
     .slice(0, 25);
 
-  const comment = (html.match(/class="comment"[\s\S]{0,6000}?<\/div>/) || [])[0] || '';
+  const comment = (html.match(/<div[^>]*class="comment"[^>]*>[\s\S]{0,6000}?<\/div>/) || [])[0] || '';
   out.description = decodeEntities(
     comment.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
   ).slice(0, 4000);
