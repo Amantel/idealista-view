@@ -1,0 +1,11 @@
+{
+  "templates": [
+    {
+      "key": "standard",
+      "label": "Стандартный (2 месяца, с 1 сентября)",
+      "lang": "es",
+      "text": "Hola, me llamo Mijaíl, tengo 41 años y soy desarrollador web. Trabajo en remoto como contratista para una startup tecnológica suiza.\nEstoy interesado en alquilar el piso durante unos 2 meses, desde aproximadamente el 01 de september. Durante este tiempo viviré en el piso de forma permanente.\nSoy una persona tranquila, responsable y cuidadosa con la vivienda. Además, tengo una hija que estudia en el Colegio Santa María de Yermo FESD y paso tiempo en Madrid regularmente.\nMuchas gracias, quedo a disposición para cualquier información adicional."
+    }
+  ],
+  "notes": "Ключ standard — дефолт в compose-панели. AI-черновик (этап 2) может персонализировать под квартиру, беря этот текст за базу."
+}
