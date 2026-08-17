@@ -1,4 +1,6 @@
-import { chromium } from 'playwright';
+// patchright: drop-in Playwright replacement with automation traces removed
+// (CDP fingerprints, navigator.webdriver) — idealista runs DataDome
+import { chromium } from 'patchright';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, expandHome, ROOT } from '../lib/config.js';
@@ -110,7 +112,7 @@ async function scrapeDetail(page, id, searchKey, db) {
 async function loginMode() {
   const ctx = await chromium.launchPersistentContext(expandHome(cfg.scraper.profileDir), {
     headless: false,
-    viewport: { width: 1280, height: 900 },
+    viewport: null, // real window size — resizable, cookie banners fit
   });
   const page = ctx.pages()[0] || (await ctx.newPage());
   await page.goto('https://www.idealista.com/en/');
@@ -131,7 +133,7 @@ async function main() {
 
   const ctx = await chromium.launchPersistentContext(expandHome(cfg.scraper.profileDir), {
     headless: false,
-    viewport: { width: 1280, height: 900 },
+    viewport: null, // real window size — resizable, cookie banners fit
   });
   const page = ctx.pages()[0] || (await ctx.newPage());
 

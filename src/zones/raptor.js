@@ -17,8 +17,10 @@ export function computeStopCollegeTimes({
   transferPenaltyMin = 4,
   footTransfers = new Map(),
   pruneMin = 40,
+  boardingWaitMin = {},
 }) {
   const best = new Map();
+  const waitFor = (mode) => boardingWaitMin[mode] || 0;
 
   const improve = (stopId, cand) => {
     const cur = best.get(stopId);
@@ -33,9 +35,10 @@ export function computeStopCollegeTimes({
       let cum = 0;
       for (let i = j - 1; i >= 0; i -= 1) {
         cum += p.segMin[i];
-        if (cum + walkFrom > pruneMin) break;
+        const total = waitFor(p.mode) + cum + walkFrom;
+        if (total > pruneMin) break;
         improve(p.stops[i], {
-          totalToCollegeMin: round1(cum + walkFrom),
+          totalToCollegeMin: round1(total),
           rideMin: round1(cum),
           transfers: 0,
           legs: [leg(p, i, j, cum), walkLeg(walkFrom)],
@@ -67,7 +70,9 @@ export function computeStopCollegeTimes({
       let cum = 0;
       for (let i = j - 1; i >= 0; i -= 1) {
         cum += p.segMin[i];
-        const total = cum + transferPenaltyMin + onward.totalToCollegeMin;
+        // onward.totalToCollegeMin already carries the second vehicle's
+        // boarding wait; penalty covers the change itself.
+        const total = waitFor(p.mode) + cum + transferPenaltyMin + onward.totalToCollegeMin;
         if (total > pruneMin) break;
         // Don't "transfer" within the same route
         if (onward.legs[0]?.routeId === p.routeId) continue;

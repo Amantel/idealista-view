@@ -63,7 +63,7 @@ async function main() {
   if (collegeStops.size === 0) throw new Error('No stops near target — check GTFS load');
 
   console.log('3/6 route patterns from GTFS (slow, one-time)…');
-  const patterns = await buildPatterns(db);
+  const patterns = await buildPatterns(db, { serviceWindow: limits.serviceWindow });
   console.log(`   ${patterns.length} directional patterns`);
 
   console.log('4/6 RAPTOR-lite stop→college times…');
@@ -73,8 +73,9 @@ async function main() {
     collegeStops,
     maxTransfers: limits.maxTransfers,
     transferPenaltyMin: limits.transferPenaltyMin,
+    boardingWaitMin: limits.boardingWaitMin,
     footTransfers,
-    pruneMin: limits.totalMaxMin + limits.homeToStopWalkMaxMin,
+    pruneMin: limits.totalMaxMin,
   });
   const stopDocs = [...best.entries()].map(([stopId, b]) => ({ stopId, ...b }));
   await db.collection('stop_college_times').deleteMany({});
@@ -84,6 +85,7 @@ async function main() {
   console.log('5/6 budgeted circles + union…');
   const stopById = new Map(allStops.map((s) => [s.stopId, s]));
   const polys = [walkZonePoly.geometry];
+  const previewStops = [];
   let kept = 0;
   for (const [stopId, b] of best) {
     const budget = Math.min(limits.totalMaxMin - b.totalToCollegeMin, limits.homeToStopWalkMaxMin);
@@ -92,6 +94,22 @@ async function main() {
     if (!s) continue;
     const radius = budget * effWalkSpeed;
     polys.push(circlePolygon({ lat: s.loc.coordinates[1], lng: s.loc.coordinates[0] }, radius, 24));
+    previewStops.push({
+      name: s.name,
+      lat: s.loc.coordinates[1],
+      lng: s.loc.coordinates[0],
+      mode: b.legs.find((l) => l.kind === 'ride')?.mode || 'bus',
+      totalMin: b.totalToCollegeMin,
+      transfers: b.transfers,
+      budgetMin: budget,
+      route: b.legs
+        .map((l) =>
+          l.kind === 'ride' ? `${l.mode} ${l.line} ×${l.stopsCount} (${l.min}м)`
+          : l.kind === 'transfer' ? 'пересадка'
+          : `пешком ${Math.round(l.min)}м`
+        )
+        .join(' → '),
+    });
     kept += 1;
   }
   console.log(`   ${kept} stop circles + walk zone`);
@@ -116,6 +134,10 @@ async function main() {
     idealistaUrls: urls,
     builtAt: new Date(),
     stats: { collegeStops: collegeStops.size, reachableStops: stopDocs.length, circles: kept },
+    preview: {
+      walkZone: walkZonePoly.geometry,
+      stops: previewStops.sort((a, b) => a.totalMin - b.totalMin),
+    },
   };
   await db.collection('searches').replaceOne({ key: search.key }, doc, { upsert: true });
   mkdirSync(path.join(ROOT, 'data'), { recursive: true });

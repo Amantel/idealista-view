@@ -8,7 +8,16 @@
 
 const MAX_TRIPS_PER_PATTERN = 20;
 
-export async function buildPatterns(db) {
+/**
+ * @param {object} [opts]
+ * @param {{fromHour?: number, toHour?: number}} [opts.serviceWindow] - only use
+ *   trips departing inside this local-time window (drops night buses etc.).
+ *   If the filter would erase a route entirely (e.g. frequency-based metro
+ *   templates), that route falls back to unfiltered trips.
+ */
+export async function buildPatterns(db, { serviceWindow } = {}) {
+  const fromSec = (serviceWindow?.fromHour ?? 0) * 3600;
+  const toSec = (serviceWindow?.toHour ?? 24) * 3600;
   const routes = new Map(
     (await db.collection('gtfs_routes').find().toArray()).map((r) => [r.routeId, r])
   );
@@ -21,33 +30,38 @@ export async function buildPatterns(db) {
 
   for (const [routeId, route] of routes) {
     const trips = await tripsCol.find({ routeId }).limit(MAX_TRIPS_PER_PATTERN * 4).toArray();
-    let sampled = 0;
-    for (const trip of trips) {
-      if (sampled >= MAX_TRIPS_PER_PATTERN) break;
-      const sts = await stCol
-        .find({ tripId: trip.tripId })
-        .sort({ seq: 1 })
-        .project({ stopId: 1, arrSec: 1, depSec: 1 })
-        .toArray();
-      if (sts.length < 2) continue;
-      sampled += 1;
-      const stops = sts.map((s) => s.stopId);
-      const sig = routeId + '|' + stops.join(',');
-      let p = patterns.get(sig);
-      if (!p) {
-        p = {
-          routeId,
-          shortName: route.shortName || route.longName || routeId,
-          mode: route.type != null ? modeOf(route.type) : 'bus',
-          stops,
-          segSamples: stops.slice(1).map(() => []),
-        };
-        patterns.set(sig, p);
+    for (const pass of ['windowed', 'fallback']) {
+      let sampled = 0;
+      for (const trip of trips) {
+        if (sampled >= MAX_TRIPS_PER_PATTERN) break;
+        const sts = await stCol
+          .find({ tripId: trip.tripId })
+          .sort({ seq: 1 })
+          .project({ stopId: 1, arrSec: 1, depSec: 1 })
+          .toArray();
+        if (sts.length < 2) continue;
+        const dep = sts[0].depSec ?? sts[0].arrSec;
+        if (pass === 'windowed' && dep != null && (dep < fromSec || dep > toSec)) continue;
+        sampled += 1;
+        const stops = sts.map((s) => s.stopId);
+        const sig = routeId + '|' + stops.join(',');
+        let p = patterns.get(sig);
+        if (!p) {
+          p = {
+            routeId,
+            shortName: route.shortName || route.longName || routeId,
+            mode: route.type != null ? modeOf(route.type) : 'bus',
+            stops,
+            segSamples: stops.slice(1).map(() => []),
+          };
+          patterns.set(sig, p);
+        }
+        for (let i = 1; i < sts.length; i += 1) {
+          const dt = (sts[i].arrSec ?? sts[i].depSec) - (sts[i - 1].depSec ?? sts[i - 1].arrSec);
+          if (dt > 0 && dt < 3600) p.segSamples[i - 1].push(dt / 60);
+        }
       }
-      for (let i = 1; i < sts.length; i += 1) {
-        const dt = (sts[i].arrSec ?? sts[i].depSec) - (sts[i - 1].depSec ?? sts[i - 1].arrSec);
-        if (dt > 0 && dt < 3600) p.segSamples[i - 1].push(dt / 60);
-      }
+      if (sampled > 0) break; // windowed pass found trips — no fallback needed
     }
   }
 
