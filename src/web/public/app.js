@@ -55,16 +55,20 @@ async function api(url, opts) {
 
 /* ---------- listings ---------- */
 
-function commuteBadge(listing) {
+function commuteBadge(listing, routeDetail) {
   const c = listing.commute;
   if (!c || typeof c.totalMin !== 'number') {
     return el('span', { class: 'badge badge-muted', text: t('listing.noCommute') });
   }
   const approx = listing.locPrecision !== 'exact' ? '~' : '';
-  return el('span', {
-    class: 'badge badge-commute',
+  const label = c.shortText ?? `${approx}${c.totalMin} ${t('listing.min')}`;
+  return el('button', {
+    class: 'badge badge-commute badge-clickable',
     title: c.text ?? '',
-    text: `⚡ ${approx}${c.totalMin} ${t('listing.min')}`,
+    text: `⚡ ${label}`,
+    onclick: () => {
+      routeDetail.hidden = !routeDetail.hidden;
+    },
   });
 }
 
@@ -78,7 +82,13 @@ function renderCard(listing) {
     ? el('img', { class: 'card-photo', src: listing.photos[0], loading: 'lazy', alt: '' })
     : el('div', { class: 'card-photo card-photo-empty' });
 
-  const badges = el('div', { class: 'badges' }, commuteBadge(listing));
+  const routeDetail = el('div', {
+    class: 'route-detail',
+    text: listing.commute?.text ?? '',
+  });
+  routeDetail.hidden = true;
+
+  const badges = el('div', { class: 'badges' }, commuteBadge(listing, routeDetail));
   if (isNew(listing)) badges.append(el('span', { class: 'badge badge-new', text: t('listing.new') }));
   if (listing.status === 'gone') {
     badges.append(el('span', { class: 'badge badge-muted', text: t('listing.gone') }));
@@ -143,6 +153,7 @@ function renderCard(listing) {
           : null,
         badges
       ),
+      routeDetail,
       listing.features?.length
         ? el('div', { class: 'features', text: listing.features.join(' · ') })
         : null,

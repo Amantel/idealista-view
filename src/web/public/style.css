@@ -342,3 +342,14 @@ input[type="number"] {
     padding: 0 14px 12px;
   }
 }
+
+.badge-clickable { cursor: pointer; border: none; font: inherit; }
+.badge-clickable:hover { filter: brightness(1.08); }
+.route-detail {
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(125, 125, 125, 0.08);
+  font-size: 14px;
+  line-height: 1.5;
+}

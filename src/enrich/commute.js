@@ -43,15 +43,33 @@ export function bestCommute({ from, target, nearbyStops, stopTimes, limits, walk
   return options[0];
 }
 
-/** «6 мин пешком → L4 ×3 → пересадка → 4 мин пешком = 17 мин», «~» if approx. */
+/**
+ * «6 мин пешком → L4 (Bilbao → Argüelles) ×3 → 4 мин пешком = 17 мин»,
+ * «~» if approx. Station names render when legs carry fromName/toName.
+ */
 export function commuteText(commute, { approx = false } = {}) {
   if (!commute) return null;
   const parts = [];
   for (const l of commute.legs) {
     if (l.kind === 'walk') parts.push(`${Math.round(l.min)} ${t('listing.min')} ${t('listing.walk')}`);
-    else if (l.kind === 'ride') parts.push(`${l.line} ×${l.stopsCount}`);
-    else if (l.kind === 'transfer') parts.push(t('listing.transfer'));
+    else if (l.kind === 'ride') {
+      const names = l.fromName ? ` (${l.fromName} → ${l.toName})` : '';
+      parts.push(`${l.line}${names} ×${l.stopsCount}`);
+    } else if (l.kind === 'transfer') parts.push(t('listing.transfer'));
   }
   const prefix = approx ? '~' : '';
   return `${prefix}${parts.join(' → ')} = ${Math.round(commute.totalMin)} ${t('listing.min')}`;
+}
+
+/**
+ * Compact badge text: walk-only → «15 мин пешком»; transit → «22 мин · L7»
+ * (walk segments implied, lines listed).
+ */
+export function commuteShortText(commute, { approx = false } = {}) {
+  if (!commute) return null;
+  const prefix = approx ? '~' : '';
+  const total = `${prefix}${Math.round(commute.totalMin)} ${t('listing.min')}`;
+  if (commute.kind === 'walk') return `${total} ${t('listing.walk')}`;
+  const lines = commute.legs.filter((l) => l.kind === 'ride').map((l) => l.line);
+  return `${total} · ${lines.join('+')}`;
 }

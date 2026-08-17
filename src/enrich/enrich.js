@@ -7,7 +7,8 @@
 import { loadConfig, loadSearch } from '../lib/config.js';
 import { getDb, closeMongo } from '../lib/mongo.js';
 import { haversineMeters } from '../lib/geo.js';
-import { bestCommute, commuteText } from './commute.js';
+import { titleCaseName } from '../lib/text.js';
+import { bestCommute, commuteText, commuteShortText } from './commute.js';
 
 const cfg = loadConfig();
 const recomputeAll = process.argv.includes('--all');
@@ -18,6 +19,21 @@ async function main() {
     (await db.collection('stop_college_times').find().toArray()).map((d) => [d.stopId, d])
   );
   if (!stopTimes.size) throw new Error('stop_college_times empty — run zone-builder first');
+  const stopNames = new Map(
+    (await db.collection('stops').find({}, { projection: { stopId: 1, name: 1 } }).toArray())
+      .map((s) => [s.stopId, titleCaseName(s.name)])
+  );
+  // Resolve leg stop ids to display names once, up front.
+  for (const st of stopTimes.values()) {
+    for (const leg of st.legs ?? []) {
+      if (leg.kind === 'ride') {
+        leg.fromName = stopNames.get(leg.fromStop) ?? null;
+        leg.toName = stopNames.get(leg.toStop) ?? null;
+      } else if (leg.kind === 'transfer' && leg.atStop) {
+        leg.atName = stopNames.get(leg.atStop) ?? null;
+      }
+    }
+  }
 
   const query = recomputeAll
     ? { loc: { $ne: null } }
@@ -63,7 +79,13 @@ async function main() {
       {
         $set: {
           commute: commute
-            ? { totalMin: commute.totalMin, kind: commute.kind, legs: commute.legs, text: commuteText(commute, { approx }) }
+            ? {
+                totalMin: commute.totalMin,
+                kind: commute.kind,
+                legs: commute.legs,
+                text: commuteText(commute, { approx }),
+                shortText: commuteShortText(commute, { approx }),
+              }
             : null,
         },
       }
