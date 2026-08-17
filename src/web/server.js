@@ -10,7 +10,7 @@ import { loadConfig } from '../lib/config.js';
 import { getDb } from '../lib/mongo.js';
 import { getStrings } from '../lib/i18n.js';
 import { buildSearchUrl } from '../lib/shape.js';
-import { reviewOne } from '../ai/review.js';
+import { reviewOne, loadProfile, saveProfile } from '../ai/review.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -105,6 +105,19 @@ export function createApp(db) {
 
   app.get('/api/i18n', (req, res) => {
     res.json(getStrings());
+  });
+
+  // Editable AI review profile — the «наш кейс» paragraph of the prompt.
+  app.get('/api/ai-profile', (req, res) => {
+    res.json({ text: loadProfile() });
+  });
+  app.put('/api/ai-profile', (req, res) => {
+    const text = req.body?.text;
+    if (typeof text !== 'string' || !text.trim()) {
+      return res.status(400).json({ error: 'text must be a non-empty string' });
+    }
+    saveProfile(text);
+    res.json({ text: loadProfile() });
   });
 
   app.get('/api/listings', async (req, res, next) => {

@@ -396,12 +396,45 @@ function renderSearch(search) {
   );
 }
 
+/** Editable AI-review profile («наш кейс» в промпте). */
+function renderAiProfile(profile) {
+  const area = el('textarea', { class: 'ai-profile-text', rows: '4' });
+  area.value = profile.text ?? '';
+  const status = el('span', { class: 'filter-status' });
+  const saveBtn = el('button', {
+    class: 'rebuild-btn',
+    text: t('ai.profileSave'),
+    onclick: async () => {
+      status.textContent = '…';
+      try {
+        await api('/api/ai-profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: area.value }),
+        });
+        status.textContent = t('ai.profileSaved');
+        setTimeout(() => { status.textContent = ''; }, 2000);
+      } catch (err) {
+        status.textContent = `${t('filters.error')}: ${err.message}`;
+      }
+    },
+  });
+  return el(
+    'details',
+    { class: 'url-details ai-profile' },
+    el('summary', { class: 'url-summary', text: t('ai.profileTitle') }),
+    area,
+    el('div', { class: 'filter-row' }, saveBtn, status)
+  );
+}
+
 async function loadSearches() {
   const container = document.getElementById('filters');
-  const searches = await api('/api/searches');
+  const [searches, profile] = await Promise.all([api('/api/searches'), api('/api/ai-profile')]);
   state.target = searches[0]?.target ?? searches[0]?.config?.target ?? null;
   container.replaceChildren();
   for (const search of searches) container.append(renderSearch(search));
+  container.append(renderAiProfile(profile));
 }
 
 /* ---------- init ---------- */

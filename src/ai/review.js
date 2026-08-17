@@ -2,8 +2,11 @@
 // Usage: node src/ai/review.js [--all] [--limit N] [--id <idealistaId>]
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { getDb, closeMongo } from '../lib/mongo.js';
+import { ROOT } from '../lib/config.js';
 
 const MAX_PHOTOS = 6;
 const TIMEOUT_MS = 120_000;
@@ -32,10 +35,13 @@ export function needsReview(listing) {
   return false;
 }
 
-export function buildPrompt(listing) {
+export const DEFAULT_PROFILE =
+  'Краткосрочная аренда ~2 месяца с 1 сентября; нужна тихая квартира; дорога до школы в Chamberí критична.';
+
+export function buildPrompt(listing, profile = DEFAULT_PROFILE) {
   const photos = (listing.photos ?? []).slice(0, MAX_PHOTOS);
   const lines = [
-    'Ты оцениваешь объявление аренды квартиры в Мадриде для семьи. Наш кейс: краткосрочная аренда ~2 месяца с 1 сентября; нужна тихая квартира; ребёнок каждый день ходит в школу в районе Chamberí.',
+    `Ты оцениваешь объявление аренды квартиры в Мадриде. Наш кейс: ${profile.trim()}`,
     '',
     'Объявление:',
     `Заголовок: ${listing.title ?? '—'}`,
@@ -53,7 +59,7 @@ export function buildPrompt(listing) {
   }
   lines.push(
     '',
-    'Проверь признаки скама и качества: подозрительно низкая цена для района; стоковые или чужие фото; просьбы писать в WhatsApp/Telegram или на внешнюю почту; требование депозита/оплаты до просмотра; несоответствие фото и описания; признаки скрытых дефектов (нет фото ключевых комнат, тёмные/размытые снимки, уклончивые формулировки). Отдельно оцени пригодность под наш кейс: краткосрок ~2 мес с 1 сентября, тишина, удобство дороги до школы в Chamberí.',
+    'Проверь признаки скама и качества: подозрительно низкая цена для района; стоковые или чужие фото; просьбы писать в WhatsApp/Telegram или на внешнюю почту; требование депозита/оплаты до просмотра; несоответствие фото и описания; признаки скрытых дефектов (нет фото ключевых комнат, тёмные/размытые снимки, уклончивые формулировки). Отдельно оцени пригодность под наш кейс (описан выше).',
     '',
     'Ответь СТРОГО одним JSON-объектом без пояснений и без markdown-ограждений:',
     '{"verdict": "good"|"ok"|"bad"|"suspicious", "score": <целое 1-10>, "summary": "<1-2 фразы по-русски>", "redFlags": ["<по-русски>", ...]}',
@@ -115,7 +121,7 @@ export function parseCliOutput(stdout) {
  * Returns the `ai` sub-document to store (success or error form).
  */
 export async function reviewListing(listing, exec = runClaude) {
-  const prompt = buildPrompt(listing);
+  const prompt = buildPrompt(listing, loadProfile());
   const base = { checkedAt: new Date(), priceAtCheck: listing.price, descHashAtCheck: descHash(listing.description) };
   try {
     const stdout = await exec(prompt);
@@ -126,6 +132,24 @@ export async function reviewListing(listing, exec = runClaude) {
 }
 
 // ---------- side-effectful parts ----------
+
+/** User-editable review profile (config/ai-profile.txt); web UI edits it. */
+export function profilePath() {
+  return path.join(ROOT, 'config', 'ai-profile.txt');
+}
+
+export function loadProfile() {
+  try {
+    const text = readFileSync(profilePath(), 'utf8').trim();
+    return text || DEFAULT_PROFILE;
+  } catch {
+    return DEFAULT_PROFILE;
+  }
+}
+
+export function saveProfile(text) {
+  writeFileSync(profilePath(), String(text).trim() + '\n');
+}
 
 /**
  * Review a single listing by idealistaId, store the result in listings.ai, return it.

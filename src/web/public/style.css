@@ -735,3 +735,5 @@ input[type="checkbox"] {
 .ai-summary { font-size: 14px; margin-top: 4px; }
 .ai-flags { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted, #6b6b6b); }
 .ai-error { font-size: 13px; color: #a33; }
+
+.ai-profile-text { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border, #ccc); background: inherit; color: inherit; box-sizing: border-box; margin: 8px 0; }
