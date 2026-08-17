@@ -571,6 +571,19 @@ input[type="checkbox"] {
   border-style: dashed;
 }
 
+/* secondary option (the other mode): same tier hue, dialled back so the
+   fastest route still reads first */
+
+.badge-commute.badge-alt {
+  background: transparent;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.badge-commute.badge-alt:hover {
+  opacity: 1;
+}
+
 .badge-new {
   background: var(--amber-soft);
   color: var(--amber);

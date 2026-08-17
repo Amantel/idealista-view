@@ -56,29 +56,43 @@ async function api(url, opts) {
 
 /* ---------- listings ---------- */
 
-function commuteBadge(listing, routeDetail) {
+/**
+ * One badge per commute option: the fastest is the primary badge, any other
+ * mode follows as a secondary chip. Both expand the same route detail, which
+ * swaps to the clicked option's text so the chips stay meaningful.
+ */
+function commuteBadges(listing, routeDetail, routeText) {
   const c = listing.commute;
   if (!c || typeof c.totalMin !== 'number') {
-    return el('span', { class: 'badge badge-muted', text: t('listing.noCommute') });
+    return [el('span', { class: 'badge badge-muted', text: t('listing.noCommute') })];
   }
   const approx = listing.locPrecision !== 'exact' ? '~' : '';
-  const label = c.shortText ?? `${approx}${c.totalMin} ${t('listing.min')}`;
-  // color tier by door-to-door minutes; walk-only routes get their own glyph
-  const tier = c.totalMin <= 15 ? 'c-near' : c.totalMin <= 25 ? 'c-mid' : 'c-far';
-  const kind = c.kind === 'walk' ? 'k-walk' : 'k-transit';
-  const glyph = c.kind === 'walk' ? '🚶' : 'Ⓜ';
-  return el('button', {
-    class: `badge badge-commute badge-clickable ${tier} ${kind}`,
-    title: c.text ?? t('listing.showRoute'),
-    'aria-expanded': 'true',
-    onclick: (e) => {
-      routeDetail.hidden = !routeDetail.hidden;
-      e.currentTarget.setAttribute('aria-expanded', String(!routeDetail.hidden));
+  const opts = c.alternatives?.length ? c.alternatives : [c];
+  return opts.map((o, i) => {
+    const label = o.shortText ?? `${approx}${o.totalMin} ${t('listing.min')}`;
+    // color tier by door-to-door minutes; walk-only routes get their own glyph
+    const tier = o.totalMin <= 15 ? 'c-near' : o.totalMin <= 25 ? 'c-mid' : 'c-far';
+    const kind = o.kind === 'walk' ? 'k-walk' : 'k-transit';
+    const glyph = o.kind === 'walk' ? '🚶' : 'Ⓜ';
+    const secondary = i > 0 ? ' badge-alt' : '';
+    return el('button', {
+      class: `badge badge-commute badge-clickable ${tier} ${kind}${secondary}`,
+      title: o.text ?? t('listing.showRoute'),
+      'aria-expanded': String(i === 0),
+      onclick: (e) => {
+        // Clicking the option already shown collapses; otherwise show this one.
+        const showing = !routeDetail.hidden && routeText.textContent === (o.text ?? '');
+        routeText.textContent = o.text ?? '';
+        routeDetail.hidden = showing;
+        for (const b of e.currentTarget.parentElement.querySelectorAll('.badge-commute')) {
+          b.setAttribute('aria-expanded', String(b === e.currentTarget && !routeDetail.hidden));
+        }
+      },
     },
-  },
-    el('span', { class: 'badge-glyph', 'aria-hidden': 'true', text: glyph }),
-    el('span', { text: label })
-  );
+      el('span', { class: 'badge-glyph', 'aria-hidden': 'true', text: glyph }),
+      el('span', { text: label })
+    );
+  });
 }
 
 function isNew(listing) {
@@ -97,9 +111,8 @@ function renderCard(listing) {
       })
     : el('div', { class: 'card-photo card-photo-empty' });
 
-  const routeDetail = el('div', { class: 'route-detail' },
-    el('span', { text: listing.commute?.text ?? '' })
-  );
+  const routeText = el('span', { text: listing.commute?.text ?? '' });
+  const routeDetail = el('div', { class: 'route-detail' }, routeText);
   if (state.target && listing.loc?.coordinates) {
     const [lng, lat] = listing.loc.coordinates;
     const gmaps =
@@ -112,7 +125,7 @@ function renderCard(listing) {
   // open by default — route + map link visible at a glance; hide only if empty
   routeDetail.hidden = !listing.commute?.text && !routeDetail.querySelector('a');
 
-  const badges = el('div', { class: 'badges' }, commuteBadge(listing, routeDetail));
+  const badges = el('div', { class: 'badges' }, ...commuteBadges(listing, routeDetail, routeText));
   if (isNew(listing)) badges.append(el('span', { class: 'badge badge-new', text: t('listing.new') }));
   if (listing.status === 'gone') {
     badges.append(el('span', { class: 'badge badge-muted', text: t('listing.gone') }));

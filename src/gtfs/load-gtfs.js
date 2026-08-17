@@ -165,12 +165,13 @@ async function insertIgnoringDupes(coll, docs) {
 }
 
 export async function loadFeed(db, feed, dir) {
-  const counts = { routes: 0, trips: 0, stops: 0, stopTimes: 0 };
+  const counts = { routes: 0, trips: 0, stops: 0, stopTimes: 0, frequencies: 0 };
 
   await db.collection('stops').deleteMany({ feed: feed.name });
   await db.collection('gtfs_routes').deleteMany({ feed: feed.name });
   await db.collection('gtfs_trips').deleteMany({ feed: feed.name });
   await db.collection('gtfs_stop_times').deleteMany({ feed: feed.name });
+  await db.collection('gtfs_frequencies').deleteMany({ feed: feed.name });
 
   // routes.txt -> gtfs_routes + routeId -> mode map
   const routeMode = new Map();
@@ -247,6 +248,31 @@ export async function loadFeed(db, feed, dir) {
     counts.stopTimes = await batcher.flush();
   }
 
+  // frequencies.txt -> gtfs_frequencies (optional; metro/EMT are headway-based,
+  // cercanías ships plain timetables and derives headway from departures instead)
+  {
+    const freqPath = path.join(dir, 'frequencies.txt');
+    if (existsSync(freqPath)) {
+      const coll = db.collection('gtfs_frequencies');
+      const batcher = makeBatcher((batch) => coll.insertMany(batch, { ordered: false }));
+      for await (const f of iterateCsv(freqPath)) {
+        const headwaySecs = Number(f.headway_secs);
+        if (!Number.isFinite(headwaySecs) || headwaySecs <= 0) continue;
+        const routeId = tripRoute.get(f.trip_id);
+        if (!routeId) continue;
+        await batcher.push({
+          tripId: f.trip_id,
+          routeId,
+          startSec: timeToSec(f.start_time),
+          endSec: timeToSec(f.end_time),
+          headwaySecs,
+          feed: feed.name,
+        });
+      }
+      counts.frequencies = await batcher.flush();
+    }
+  }
+
   // stops -> stops collection with modes
   {
     const coll = db.collection('stops');
@@ -281,6 +307,7 @@ export async function main() {
   await db.collection('gtfs_stop_times').createIndex({ stopId: 1 });
   await db.collection('gtfs_routes').createIndex({ routeId: 1, feed: 1 });
   await db.collection('gtfs_trips').createIndex({ tripId: 1, feed: 1 });
+  await db.collection('gtfs_frequencies').createIndex({ routeId: 1 });
 
   const gtfsDir = path.join(ROOT, 'data', 'gtfs');
   mkdirSync(gtfsDir, { recursive: true });
@@ -301,7 +328,7 @@ export async function main() {
     const counts = await loadFeed(db, feed, dir);
     console.log(
       `[${feed.name}] done: ${counts.stops} stops, ${counts.routes} routes, ` +
-        `${counts.trips} trips, ${counts.stopTimes} stop_times`
+        `${counts.trips} trips, ${counts.stopTimes} stop_times, ${counts.frequencies} frequencies`
     );
   }
   await closeMongo();

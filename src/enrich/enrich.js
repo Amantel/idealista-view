@@ -8,7 +8,7 @@ import { loadConfig, loadSearch } from '../lib/config.js';
 import { getDb, closeMongo } from '../lib/mongo.js';
 import { haversineMeters } from '../lib/geo.js';
 import { titleCaseName } from '../lib/text.js';
-import { bestCommute, commuteText, commuteShortText } from './commute.js';
+import { commuteOptions, commuteText, commuteShortText } from './commute.js';
 
 const cfg = loadConfig();
 const recomputeAll = process.argv.includes('--all');
@@ -60,7 +60,7 @@ async function main() {
       .limit(5)
       .toArray();
 
-    const commute = bestCommute({
+    const options = commuteOptions({
       from,
       target: search.target,
       nearbyStops: nearby.map((s) => ({
@@ -74,6 +74,15 @@ async function main() {
     });
 
     const approx = listing.locPrecision !== 'exact';
+    const commute = options[0] ?? null;
+    const render = (o) => ({
+      kind: o.kind,
+      totalMin: o.totalMin,
+      legs: o.legs,
+      viaStop: o.viaStop ?? null,
+      text: commuteText(o, { approx }),
+      shortText: commuteShortText(o, { approx }),
+    });
     await db.collection('listings').updateOne(
       { _id: listing._id },
       {
@@ -85,14 +94,22 @@ async function main() {
                 legs: commute.legs,
                 text: commuteText(commute, { approx }),
                 shortText: commuteShortText(commute, { approx }),
+                // Best option per mode, primary first — the UI shows the rest
+                // as secondary chips so a walk/transit tradeoff stays visible.
+                alternatives: options.map(render),
               }
             : null,
         },
       }
     );
     done += 1;
-    if (commute) console.log(`  ${listing.idealistaId}: ${commuteText(commute, { approx })}`);
-    else console.log(`  ${listing.idealistaId}: no route within limits`);
+    if (commute) {
+      const extra = options.slice(1).map((o) => commuteShortText(o, { approx })).join(', ');
+      console.log(
+        `  ${listing.idealistaId}: ${commuteText(commute, { approx })}` +
+          (extra ? `  [alt: ${extra}]` : '')
+      );
+    } else console.log(`  ${listing.idealistaId}: no route within limits`);
   }
   console.log(`enriched ${done}`);
   await closeMongo();

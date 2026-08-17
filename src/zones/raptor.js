@@ -2,13 +2,18 @@
  * RAPTOR-lite: best ride time from every stop to the college, 0–1 transfers.
  * Pure function — testable without Mongo.
  *
- * patterns: [{routeId, shortName, mode, stops:[stopId], segMin:[minutes]}]
+ * patterns: [{routeId, shortName, mode, stops:[stopId], segMin:[minutes], headwayMin}]
  * collegeStops: Map stopId → walkToCollegeMin (stops within walking reach of college)
  * footTransfers: Map stopId → [{stopId, walkMin}] (nearby-stop pairs, optional)
  *
  * Returns Map stopId → {totalToCollegeMin, rideMin, transfers, legs:[...]}
- * totalToCollegeMin = ride + transfer penalties + walk from final stop to college
- * (home→stop walk is NOT included — the caller budgets it per stop).
+ * totalToCollegeMin = ride + boarding waits + transfer penalties + walk from the
+ * final stop to college (home→stop walk is NOT included — the caller budgets it
+ * per stop).
+ *
+ * Boarding wait is half the route's own headway (an unscheduled arrival waits on
+ * average half an interval), capped so a rare line doesn't dominate the total.
+ * Routes with no headway evidence fall back to the per-mode constant.
  */
 export function computeStopCollegeTimes({
   patterns,
@@ -18,9 +23,13 @@ export function computeStopCollegeTimes({
   footTransfers = new Map(),
   pruneMin = 40,
   boardingWaitMin = {},
+  maxBoardingWaitMin = 8,
 }) {
   const best = new Map();
-  const waitFor = (mode) => boardingWaitMin[mode] || 0;
+  const waitFor = (p) => {
+    if (p.headwayMin > 0) return Math.min(p.headwayMin / 2, maxBoardingWaitMin);
+    return boardingWaitMin[p.mode] || 0;
+  };
 
   const improve = (stopId, cand) => {
     const cur = best.get(stopId);
@@ -32,16 +41,17 @@ export function computeStopCollegeTimes({
     for (let j = 0; j < p.stops.length; j += 1) {
       const walkFrom = collegeStops.get(p.stops[j]);
       if (walkFrom == null) continue;
+      const wait = waitFor(p);
       let cum = 0;
       for (let i = j - 1; i >= 0; i -= 1) {
         cum += p.segMin[i];
-        const total = waitFor(p.mode) + cum + walkFrom;
+        const total = wait + cum + walkFrom;
         if (total > pruneMin) break;
         improve(p.stops[i], {
           totalToCollegeMin: round1(total),
           rideMin: round1(cum),
           transfers: 0,
-          legs: [leg(p, i, j, cum), walkLeg(walkFrom)],
+          legs: [leg(p, i, j, cum, wait), walkLeg(walkFrom)],
         });
       }
     }
@@ -67,12 +77,13 @@ export function computeStopCollegeTimes({
     for (let j = 0; j < p.stops.length; j += 1) {
       const onward = reachAt(p.stops[j]);
       if (!onward || onward.transfers !== 0) continue;
+      const wait = waitFor(p);
       let cum = 0;
       for (let i = j - 1; i >= 0; i -= 1) {
         cum += p.segMin[i];
         // onward.totalToCollegeMin already carries the second vehicle's
         // boarding wait; penalty covers the change itself.
-        const total = waitFor(p.mode) + cum + transferPenaltyMin + onward.totalToCollegeMin;
+        const total = wait + cum + transferPenaltyMin + onward.totalToCollegeMin;
         if (total > pruneMin) break;
         // Don't "transfer" within the same route
         if (onward.legs[0]?.routeId === p.routeId) continue;
@@ -80,7 +91,7 @@ export function computeStopCollegeTimes({
           totalToCollegeMin: round1(total),
           rideMin: round1(cum + (onward.rideMin || 0)),
           transfers: 1,
-          legs: [leg(p, i, j, cum), transferMark(p.stops[j], onward.footMin), ...onward.legs],
+          legs: [leg(p, i, j, cum, wait), transferMark(p.stops[j], onward.footMin), ...onward.legs],
         });
       }
     }
@@ -129,7 +140,7 @@ function fastMeters(lat1, lng1, lat2, lng2) {
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
-function leg(p, i, j, rideMin) {
+function leg(p, i, j, rideMin, waitMin) {
   return {
     kind: 'ride',
     routeId: p.routeId,
@@ -139,6 +150,8 @@ function leg(p, i, j, rideMin) {
     toStop: p.stops[j],
     stopsCount: j - i,
     min: round1(rideMin),
+    waitMin: round1(waitMin || 0),
+    headwayMin: p.headwayMin != null ? round1(p.headwayMin) : null,
   };
 }
 

@@ -74,6 +74,7 @@ async function main() {
     maxTransfers: limits.maxTransfers,
     transferPenaltyMin: limits.transferPenaltyMin,
     boardingWaitMin: limits.boardingWaitMin,
+    maxBoardingWaitMin: limits.maxBoardingWaitMin,
     footTransfers,
     pruneMin: limits.totalMaxMin,
   });

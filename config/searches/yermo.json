@@ -15,6 +15,7 @@
     "maxTransfers": 1,
     "transferPenaltyMin": 2,
     "boardingWaitMin": { "metro": 3, "bus": 6, "rail": 8 },
+    "maxBoardingWaitMin": 8,
     "serviceWindow": { "fromHour": 7, "toHour": 21 }
   },
   "idealistaFilters": {

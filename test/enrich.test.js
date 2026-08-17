@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bestCommute, commuteText } from '../src/enrich/commute.js';
+import { bestCommute, commuteOptions, commuteText } from '../src/enrich/commute.js';
 
 const target = { lat: 40.444309, lng: -3.716918 }; // college
 const limits = { walkOnlyMaxMin: 20, homeToStopWalkMaxMin: 10, totalMaxMin: 30 };
@@ -63,6 +63,61 @@ test('picks cheapest of several options', () => {
     limits,
   });
   assert.equal(c.viaStop, 'B');
+});
+
+test('commuteOptions returns both walk and transit when both qualify', () => {
+  // ~1.3km out: walk ~21 min (within walkOnlyMaxMin+5), bus a bit quicker.
+  const from = { lat: 40.4336176, lng: -3.7103007 };
+  const stopTimes = new Map([
+    ['S1', { totalToCollegeMin: 15, transfers: 0, legs: [
+      { kind: 'ride', line: '2', mode: 'bus', stopsCount: 7, min: 11, waitMin: 4 },
+      { kind: 'walk', min: 4 },
+    ] }],
+  ]);
+  const opts = commuteOptions({
+    from,
+    target,
+    nearbyStops: [{ stopId: 'S1', name: 'Blasco de Garay', distMeters: 100 }],
+    stopTimes,
+    limits,
+  });
+  assert.equal(opts.length, 2);
+  assert.deepEqual(opts.map((o) => o.kind).sort(), ['transit', 'walk']);
+  // sorted best-first, and bestCommute still yields the head of the list
+  assert.ok(opts[0].totalMin <= opts[1].totalMin);
+  assert.equal(bestCommute({ from, target, nearbyStops: [{ stopId: 'S1', name: 'B', distMeters: 100 }], stopTimes, limits }).totalMin, opts[0].totalMin);
+});
+
+test('commuteOptions keeps only the best option per kind', () => {
+  const from = { lat: 40.4200, lng: -3.7050 };
+  const stopTimes = new Map([
+    ['A', { totalToCollegeMin: 25, legs: [{ kind: 'ride', line: 'L1', stopsCount: 5, min: 20 }] }],
+    ['B', { totalToCollegeMin: 12, legs: [{ kind: 'ride', line: 'L4', stopsCount: 2, min: 7 }] }],
+  ]);
+  const opts = commuteOptions({
+    from,
+    target,
+    nearbyStops: [
+      { stopId: 'A', name: 'A', distMeters: 100 },
+      { stopId: 'B', name: 'B', distMeters: 200 },
+    ],
+    stopTimes,
+    limits,
+  });
+  // two transit candidates collapse to the faster one; walk is out of range here
+  assert.equal(opts.length, 1);
+  assert.equal(opts[0].viaStop, 'B');
+});
+
+test('commuteOptions returns [] when nothing is within limits', () => {
+  const opts = commuteOptions({
+    from: { lat: 40.4200, lng: -3.7050 },
+    target,
+    nearbyStops: [{ stopId: 'S1', name: 'Far', distMeters: 800 }],
+    stopTimes: new Map([['S1', { totalToCollegeMin: 10, legs: [] }]]),
+    limits,
+  });
+  assert.deepEqual(opts, []);
 });
 
 test('commuteText renders walk → ride → transfer chain with approx prefix', () => {

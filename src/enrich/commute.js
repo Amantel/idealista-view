@@ -16,6 +16,19 @@ import { t } from '../lib/i18n.js';
  * @returns {null | {totalMin, kind, legs, viaStop?}}
  */
 export function bestCommute({ from, target, nearbyStops, stopTimes, limits, walkOpts }) {
+  return commuteOptions({ from, target, nearbyStops, stopTimes, limits, walkOpts })[0] ?? null;
+}
+
+/**
+ * All viable ways to reach the target, best-first, at most one per kind.
+ *
+ * Walking and transit are not interchangeable: a 17-min walk and a 19-min bus
+ * ride are a real choice, and collapsing to the single fastest option hides the
+ * one the reader may actually prefer. Returns [] when nothing is within limits.
+ *
+ * @returns {Array<{totalMin, kind, legs, viaStop?}>}
+ */
+export function commuteOptions({ from, target, nearbyStops, stopTimes, limits, walkOpts }) {
   const get = (id) => (stopTimes instanceof Map ? stopTimes.get(id) : stopTimes[id]);
   const options = [];
 
@@ -38,9 +51,10 @@ export function bestCommute({ from, target, nearbyStops, stopTimes, limits, walk
     });
   }
 
-  if (!options.length) return null;
   options.sort((a, b) => a.totalMin - b.totalMin);
-  return options[0];
+  // Best of each kind — the walk alternative is only interesting as *the* walk.
+  const seen = new Set();
+  return options.filter((o) => !seen.has(o.kind) && seen.add(o.kind));
 }
 
 /**
