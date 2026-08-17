@@ -5,7 +5,8 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, expandHome, ROOT } from '../lib/config.js';
 import { getDb, closeMongo } from '../lib/mongo.js';
-import { isBlocked, extractSearchPage, extractDetail, extractMapCoords } from './extract.js';
+import { isBlocked, extractSearchPage } from './extract.js';
+import { parseDetailHtml, parseMapaHtml } from './parse-html.js';
 
 const cfg = loadConfig();
 const DEBUG_DIR = path.join(ROOT, 'data', 'debug');
@@ -62,28 +63,35 @@ async function scrapeSearch(page, search, db) {
   return seen;
 }
 
+/**
+ * Fetch detail + /mapa as raw HTML via same-origin fetch from the page
+ * context — no page renders, no subresource storms. Coordinates live in the
+ * static-map URL inside the raw /mapa HTML (see parse-html.js).
+ */
 async function scrapeDetail(page, id, searchKey, db) {
   const url = `https://www.idealista.com/en/inmueble/${id}/`;
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  const { detailHtml, mapaHtml } = await page.evaluate(async (listingId) => {
+    const get = async (u) => {
+      const r = await fetch(u);
+      return { status: r.status, text: await r.text() };
+    };
+    const d = await get(`/en/inmueble/${listingId}/`);
+    const m = await get(`/en/inmueble/${listingId}/mapa`);
+    return { detailHtml: d, mapaHtml: m };
+  }, id);
   await pause();
-  await guard(page, `detail-${id}`);
-  return scrapeDetailLoaded(page, id, searchKey, db, url);
-}
 
-async function scrapeDetailLoaded(page, id, searchKey, db, url) {
-  let detail;
-  try {
-    detail = await extractDetail(page);
-  } catch (e) {
-    await dumpDebug(page, `parse-fail-detail-${id}`);
-    console.error(`detail parse failed (${id}):`, e.message);
-    return;
+  for (const [tag, res] of [['detail', detailHtml], ['mapa', mapaHtml]]) {
+    if (res.status === 403 || /captcha-delivery|Desliza hacia/i.test(res.text.slice(0, 20000))) {
+      throw new Error(`BLOCKED by anti-bot on ${tag}-${id} — stopping.`);
+    }
   }
-  await page.goto(`${url}mapa`, { waitUntil: 'networkidle' });
-  await pause();
-  await guard(page, `mapa-${id}`);
-  const coords = await extractMapCoords(page);
-  if (coords.lat == null) await dumpDebug(page, `no-coords-${id}`);
+
+  const detail = parseDetailHtml(detailHtml.text);
+  const coords = parseMapaHtml(mapaHtml.text);
+  if (coords.lat == null) {
+    writeFileSync(path.join(DEBUG_DIR, `no-coords-${id}.html`), mapaHtml.text);
+  }
 
   const now = new Date();
   await db.collection('listings').updateOne(

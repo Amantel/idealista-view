@@ -16,9 +16,9 @@
   },
   "scraper": {
     "profileDir": "~/.idealista-view-profile",
-    "maxTabs": 3,
-    "pauseMsMin": 2000,
-    "pauseMsMax": 5000
+    "maxTabs": 1,
+    "pauseMsMin": 4000,
+    "pauseMsMax": 9000
   },
   "gtfs": {
     "feeds": [
@@ -33,7 +33,12 @@
       {
         "name": "cercanias",
         "url": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
-        "bbox": [-4.6, 39.9, -2.9, 41.2]
+        "bbox": [
+          -4.6,
+          39.9,
+          -2.9,
+          41.2
+        ]
       }
     ]
   }
