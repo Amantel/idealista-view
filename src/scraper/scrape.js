@@ -107,7 +107,21 @@ async function scrapeDetail(page, id, searchKey, db) {
   console.log(`  saved ${id}: ${detail.title?.slice(0, 50)} (${coords.precision})`);
 }
 
+async function loginMode() {
+  const ctx = await chromium.launchPersistentContext(expandHome(cfg.scraper.profileDir), {
+    headless: false,
+    viewport: { width: 1280, height: 900 },
+  });
+  const page = ctx.pages()[0] || (await ctx.newPage());
+  await page.goto('https://www.idealista.com/en/');
+  console.log('Окно открыто. Залогинься на idealista (и пройди капчу, если появится).');
+  console.log('Когда закончишь — просто закрой окно браузера.');
+  await new Promise((resolve) => ctx.on('close', resolve));
+  console.log('Профиль сохранён.');
+}
+
 async function main() {
+  if (process.argv.includes('--login')) return loginMode();
   const db = await getDb();
   const searchesPath = path.join(ROOT, 'data', 'searches.json');
   const searches = existsSync(searchesPath)
