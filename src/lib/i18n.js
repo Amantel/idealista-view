@@ -25,6 +25,7 @@ const STRINGS = {
     'actions.like': 'Нравится',
     'ai.review': 'AI-обзор',
     'ai.update': 'Обновить AI-обзор',
+    'ai.details': 'подробнее',
     'ai.failed': 'Обзор не удался',
     'ai.profileTitle': 'Профиль для AI-обзора',
     'ai.profileSave': 'Сохранить профиль',

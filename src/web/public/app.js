@@ -123,6 +123,8 @@ function isNew(listing) {
 }
 
 function renderCard(listing) {
+  // Photo block: fixed 3:2 frame; hovering swaps to the second photo when the
+  // listing has one (a free extra glance without opening idealista).
   const photo = listing.photos[0]
     ? el('img', {
         class: 'card-photo',
@@ -132,6 +134,16 @@ function renderCard(listing) {
         alt: '',
       })
     : el('div', { class: 'card-photo card-photo-empty' });
+  const photoAlt = listing.photos[1]
+    ? el('img', {
+        class: 'card-photo photo-alt',
+        src: listing.photos[1],
+        loading: 'lazy',
+        referrerpolicy: 'no-referrer',
+        alt: '',
+        'aria-hidden': 'true',
+      })
+    : null;
 
   const routeText = el('span', { text: listing.commute?.text ?? '' });
   const routeDetail = el('div', { class: 'route-detail' }, routeText);
@@ -221,6 +233,14 @@ function renderCard(listing) {
   const renderAi = (ai) => {
     const cls = ai.verdict === 'good' ? 'c-near' : ai.verdict === 'ok' ? 'c-mid' : 'c-far';
     const redo = el('button', { class: 'ai-redo', text: t('ai.update'), onclick: (e) => runReview(e.currentTarget) });
+    // Red flags fold behind «подробнее»: the verdict line + summary stay the
+    // visible part, so a chatty review can't crush the card.
+    const flags = ai.redFlags?.length
+      ? el('details', { class: 'ai-flags-details' },
+          el('summary', { class: 'ai-flags-summary', text: `${t('ai.details')} (${ai.redFlags.length})` }),
+          el('ul', { class: 'ai-flags' }, ...ai.redFlags.map((f) => el('li', { text: f })))
+        )
+      : null;
     aiBlock.replaceChildren(
       el('div', { class: 'ai-result' },
         el('div', { class: 'ai-head' },
@@ -228,9 +248,7 @@ function renderCard(listing) {
           redo
         ),
         el('div', { class: 'ai-summary', text: ai.summary ?? '' }),
-        ai.redFlags?.length
-          ? el('ul', { class: 'ai-flags' }, ...ai.redFlags.map((f) => el('li', { text: f })))
-          : null
+        flags
       )
     );
   };
@@ -251,26 +269,30 @@ function renderCard(listing) {
     },
   });
 
+  // idealista titles end in boilerplate («… — idealista») — trim it so the
+  // clamped two lines carry actual information.
+  const cleanTitle = (listing.title ?? String(listing.idealistaId)).replace(/\s*[—–-]\s*idealista\s*$/i, '');
+
+  const foot = listing.features?.length || listing.description
+    ? el(
+        'div',
+        { class: 'card-foot' },
+        listing.features?.length
+          ? el('div', { class: 'features', text: listing.features.join(' · ') })
+          : null,
+        listing.description
+          ? el('p', { class: 'description', text: listing.description })
+          : null
+      )
+    : null;
+
   return el(
     'article',
     { class: `card ${listing.hidden ? 'is-hidden' : ''}` },
-    photo,
+    el('div', { class: 'card-media' }, photo, photoAlt, el('div', { class: 'card-actions' }, likeBtn, hideBtn)),
     el(
       'div',
       { class: 'card-body' },
-      el(
-        'div',
-        { class: 'card-head' },
-        el('a', {
-          class: 'card-title',
-          href: listing.url ?? '#',
-          target: '_blank',
-          rel: 'noopener',
-          title: t('actions.openIdealista'),
-          text: listing.title ?? listing.idealistaId,
-        }),
-        el('div', { class: 'card-actions' }, likeBtn, hideBtn)
-      ),
       el(
         'div',
         { class: 'card-meta' },
@@ -279,14 +301,17 @@ function renderCard(listing) {
           : null,
         badges
       ),
+      el('a', {
+        class: 'card-title',
+        href: listing.url ?? '#',
+        target: '_blank',
+        rel: 'noopener',
+        title: t('actions.openIdealista'),
+        text: cleanTitle,
+      }),
       routeDetail,
       aiBlock,
-      listing.features?.length
-        ? el('div', { class: 'features', text: listing.features.join(' · ') })
-        : null,
-      listing.description
-        ? el('p', { class: 'description', text: listing.description })
-        : null
+      foot
     )
   );
 }
