@@ -70,7 +70,7 @@ function commuteBadge(listing, routeDetail) {
   return el('button', {
     class: `badge badge-commute badge-clickable ${tier} ${kind}`,
     title: c.text ?? t('listing.showRoute'),
-    'aria-expanded': 'false',
+    'aria-expanded': 'true',
     onclick: (e) => {
       routeDetail.hidden = !routeDetail.hidden;
       e.currentTarget.setAttribute('aria-expanded', String(!routeDetail.hidden));
@@ -109,7 +109,8 @@ function renderCard(listing) {
       el('a', { class: 'gmaps-link', href: gmaps, target: '_blank', rel: 'noopener', text: '🗺 Google Maps' })
     );
   }
-  routeDetail.hidden = true;
+  // open by default — route + map link visible at a glance; hide only if empty
+  routeDetail.hidden = !listing.commute?.text && !routeDetail.querySelector('a');
 
   const badges = el('div', { class: 'badges' }, commuteBadge(listing, routeDetail));
   if (isNew(listing)) badges.append(el('span', { class: 'badge badge-new', text: t('listing.new') }));
