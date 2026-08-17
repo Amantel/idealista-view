@@ -10,6 +10,7 @@ import { loadConfig } from '../lib/config.js';
 import { getDb } from '../lib/mongo.js';
 import { getStrings } from '../lib/i18n.js';
 import { buildSearchUrl } from '../lib/shape.js';
+import { reviewOne } from '../ai/review.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -132,6 +133,23 @@ export function createApp(db) {
       res.json({ ok: true, ...set });
     } catch (err) {
       next(err);
+    }
+  });
+
+  // On-demand AI review of one listing via headless Claude CLI (long request, up to ~120s).
+  const aiInFlight = new Set();
+  app.post('/api/listings/:id/ai-review', async (req, res, next) => {
+    const id = req.params.id;
+    if (aiInFlight.has(id)) return res.status(409).json({ error: 'ai review already running for this listing' });
+    aiInFlight.add(id);
+    try {
+      const ai = await reviewOne(db, id);
+      res.json(ai);
+    } catch (err) {
+      if (/not found/.test(err.message)) return res.status(404).json({ error: err.message });
+      next(err);
+    } finally {
+      aiInFlight.delete(id);
     }
   });
 
