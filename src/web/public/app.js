@@ -11,6 +11,28 @@ const state = {
   target: null, // {lat, lng} of the college, from /api/searches
 };
 
+/* ---------- filter prefs (localStorage) ----------
+   The saved choice wins over the search's own filters: the reader tweaks these
+   every visit, and re-unchecking «studio» each time is the annoyance. Any read
+   failure (private mode, cleared storage) falls back to the search defaults. */
+
+const PREFS_KEY = 'idealista-view.filters.v1';
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePrefs(patch) {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...(loadPrefs() ?? {}), ...patch }));
+  } catch { /* storage unavailable — filters just won't persist */ }
+}
+
 function listingRoomsKey(listing) {
   const text = `${listing.title ?? ''} ${listing.features?.join(' ') ?? ''}`.toLowerCase();
   if (/studio|estudio/.test(text)) return 'estudio';
@@ -266,6 +288,14 @@ function roomChecked(rooms, value) {
 function renderSearch(search) {
   // Inputs filter the displayed list immediately; the rebuild button
   // additionally regenerates the idealista search URLs with these values.
+  const prefs = loadPrefs();
+  // Seed state from the restored inputs so the first render is already filtered
+  // (renderSearch runs before the initial loadListings).
+  if (prefs) {
+    state.priceMax = prefs.priceMax ?? null;
+    state.rooms = Array.isArray(prefs.rooms) && prefs.rooms.length ? new Set(prefs.rooms) : null;
+  }
+
   const syncLiveFilters = () => {
     state.priceMax = priceInput.value === '' ? null : Number(priceInput.value);
     const checked = roomBoxes
@@ -273,6 +303,7 @@ function renderSearch(search) {
       .filter((box) => box.checked)
       .map((box) => box.value);
     state.rooms = checked.length ? new Set(checked) : null;
+    savePrefs({ priceMax: priceInput.value === '' ? null : Number(priceInput.value), rooms: checked });
     loadListings();
   };
 
@@ -280,13 +311,17 @@ function renderSearch(search) {
     type: 'number',
     min: '0',
     step: '50',
-    value: search.idealistaFilters?.priceMax ?? '',
+    value: prefs?.priceMax ?? search.idealistaFilters?.priceMax ?? '',
     oninput: () => syncLiveFilters(),
   });
 
   const roomBoxes = ROOM_OPTIONS.map((value) => {
     const box = el('input', { type: 'checkbox', value, onchange: () => syncLiveFilters() });
-    box.checked = roomChecked(search.idealistaFilters?.rooms, value);
+    // An empty saved array is a real choice ("all unchecked"), so only fall
+    // back to the search defaults when nothing was ever saved.
+    box.checked = Array.isArray(prefs?.rooms)
+      ? prefs.rooms.includes(value)
+      : roomChecked(search.idealistaFilters?.rooms, value);
     return el(
       'label',
       { class: 'room-box' },
@@ -381,12 +416,29 @@ async function init() {
     opt.textContent = t(opt.dataset.i18n);
   }
 
-  document.getElementById('sortSelect').addEventListener('change', (e) => {
+  const prefs = loadPrefs();
+  const sortSelect = document.getElementById('sortSelect');
+  const showHidden = document.getElementById('showHidden');
+  if (prefs?.sort) {
+    // Ignore a saved value the <select> no longer offers.
+    if ([...sortSelect.options].some((o) => o.value === prefs.sort)) {
+      sortSelect.value = prefs.sort;
+      state.sort = prefs.sort;
+    }
+  }
+  if (typeof prefs?.includeHidden === 'boolean') {
+    showHidden.checked = prefs.includeHidden;
+    state.includeHidden = prefs.includeHidden;
+  }
+
+  sortSelect.addEventListener('change', (e) => {
     state.sort = e.target.value;
+    savePrefs({ sort: state.sort });
     loadListings();
   });
-  document.getElementById('showHidden').addEventListener('change', (e) => {
+  showHidden.addEventListener('change', (e) => {
     state.includeHidden = e.target.checked;
+    savePrefs({ includeHidden: state.includeHidden });
     loadListings();
   });
 

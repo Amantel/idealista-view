@@ -88,6 +88,57 @@ test('commuteOptions returns both walk and transit when both qualify', () => {
   assert.equal(bestCommute({ from, target, nearbyStops: [{ stopId: 'S1', name: 'B', distMeters: 100 }], stopTimes, limits }).totalMin, opts[0].totalMin);
 });
 
+// ~1.3km from the college: walking this fixture takes 22 min door to door,
+// and the 100m-away stop S1 adds 2 min of walking on top of its stop time.
+const WALK_22_MIN_FROM = { lat: 40.4336176, lng: -3.7103007 };
+const nearStop = [{ stopId: 'S1', name: 'Blasco de Garay', distMeters: 100 }];
+const transitTaking = (totalToCollegeMin) =>
+  new Map([['S1', { totalToCollegeMin, transfers: 0, legs: [
+    { kind: 'ride', line: '2', mode: 'bus', stopsCount: 7, min: 11, waitMin: 6 },
+  ] }]]);
+
+test('commuteOptions drops transit that loses badly to walking', () => {
+  // Walk 22 min; the bus needs 30 — riding slower than your own feet is noise.
+  const opts = commuteOptions({
+    from: WALK_22_MIN_FROM,
+    target,
+    nearbyStops: nearStop,
+    stopTimes: transitTaking(28),
+    limits,
+  });
+  assert.deepEqual(opts.map((o) => o.kind), ['walk']);
+});
+
+test('commuteOptions keeps transit that only just loses to walking', () => {
+  // 3 min slower — still a real choice in rain or with luggage.
+  const opts = commuteOptions({
+    from: WALK_22_MIN_FROM,
+    target,
+    nearbyStops: nearStop,
+    stopTimes: transitTaking(23),
+    limits,
+  });
+  assert.deepEqual(opts.map((o) => o.kind), ['walk', 'transit']);
+  assert.equal(opts[0].totalMin, 22);
+  assert.equal(opts[1].totalMin, 25);
+});
+
+test('transit-only listing keeps its option however slow', () => {
+  // Too far to walk: transit is the primary option and must never be dropped.
+  const from = { lat: 40.4200, lng: -3.7050 };
+  const stopTimes = new Map([
+    ['S1', { totalToCollegeMin: 25, transfers: 0, legs: [{ kind: 'ride', line: '2', mode: 'bus', stopsCount: 9, min: 19 }] }],
+  ]);
+  const opts = commuteOptions({
+    from,
+    target,
+    nearbyStops: [{ stopId: 'S1', name: 'B', distMeters: 100 }],
+    stopTimes,
+    limits,
+  });
+  assert.deepEqual(opts.map((o) => o.kind), ['transit']);
+});
+
 test('commuteOptions keeps only the best option per kind', () => {
   const from = { lat: 40.4200, lng: -3.7050 };
   const stopTimes = new Map([

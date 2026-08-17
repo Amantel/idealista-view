@@ -19,12 +19,19 @@ export function bestCommute({ from, target, nearbyStops, stopTimes, limits, walk
   return commuteOptions({ from, target, nearbyStops, stopTimes, limits, walkOpts })[0] ?? null;
 }
 
+/** Transit slower than walking by more than this is not worth offering. */
+const TRANSIT_WORTH_IT_MARGIN_MIN = 5;
+
 /**
  * All viable ways to reach the target, best-first, at most one per kind.
  *
  * Walking and transit are not interchangeable: a 17-min walk and a 19-min bus
  * ride are a real choice, and collapsing to the single fastest option hides the
  * one the reader may actually prefer. Returns [] when nothing is within limits.
+ *
+ * Transit that loses to walking by a wide margin is dropped, though: waiting for
+ * a bus to arrive slower than your own feet is not a tradeoff, it is noise. A
+ * small margin stays — riding beats walking in rain or with luggage.
  *
  * @returns {Array<{totalMin, kind, legs, viaStop?}>}
  */
@@ -54,7 +61,14 @@ export function commuteOptions({ from, target, nearbyStops, stopTimes, limits, w
   options.sort((a, b) => a.totalMin - b.totalMin);
   // Best of each kind — the walk alternative is only interesting as *the* walk.
   const seen = new Set();
-  return options.filter((o) => !seen.has(o.kind) && seen.add(o.kind));
+  const perKind = options.filter((o) => !seen.has(o.kind) && seen.add(o.kind));
+
+  // Never drop the primary option: if transit is all there is, it stands alone.
+  const walk = perKind.find((o) => o.kind === 'walk');
+  if (!walk) return perKind;
+  return perKind.filter(
+    (o) => o.kind === 'walk' || o.totalMin - walk.totalMin <= TRANSIT_WORTH_IT_MARGIN_MIN
+  );
 }
 
 /**
