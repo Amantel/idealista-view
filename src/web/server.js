@@ -29,6 +29,7 @@ function trimListing(doc) {
     locPrecision: doc.locPrecision ?? null,
     loc: doc.loc ?? null,
     commute: doc.commute ?? null,
+    ai: doc.ai ?? null,
     firstSeen: doc.firstSeen ?? null,
     status: doc.status ?? null,
     liked: doc.liked === true,
