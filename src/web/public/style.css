@@ -729,3 +729,9 @@ input[type="checkbox"] {
 }
 
 .like-indicator { cursor: default; display: inline-flex; align-items: center; justify-content: center; }
+
+.ai-btn { font-size: 14px; }
+.ai-result { margin: 4px 0; }
+.ai-summary { font-size: 14px; margin-top: 4px; }
+.ai-flags { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted, #6b6b6b); }
+.ai-error { font-size: 13px; color: #a33; }

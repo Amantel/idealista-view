@@ -140,6 +140,49 @@ function renderCard(listing) {
     ? el('span', { class: 'icon-btn like active like-indicator', title: t('actions.like'), text: '♥' })
     : null;
 
+  // AI review: on-demand per listing (headless Claude on the server side).
+  const aiBlock = el('div', { class: 'ai-block' });
+  const renderAi = (ai) => {
+    aiBlock.replaceChildren();
+    if (!ai || ai.verdict === 'error') {
+      if (ai?.error) aiBlock.append(el('div', { class: 'ai-error', text: `${t('ai.failed')}: ${ai.error}` }));
+      return;
+    }
+    const cls = ai.verdict === 'good' ? 'c-near' : ai.verdict === 'ok' ? 'c-mid' : 'c-far';
+    aiBlock.append(
+      el('div', { class: 'ai-result' },
+        el('span', { class: `badge badge-commute ${cls}`, text: `🤖 ${ai.verdict} · ${ai.score}/10` }),
+        el('div', { class: 'ai-summary', text: ai.summary ?? '' }),
+        ai.redFlags?.length
+          ? el('ul', { class: 'ai-flags' }, ...ai.redFlags.map((f) => el('li', { text: f })))
+          : null
+      )
+    );
+  };
+  const aiBtn = el('button', {
+    class: 'icon-btn ai-btn',
+    title: listing.ai ? t('ai.update') : t('ai.review'),
+    text: '🤖',
+    onclick: async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const prev = btn.textContent;
+      btn.textContent = '…';
+      try {
+        const ai = await api(`/api/listings/${listing.idealistaId}/ai-review`, { method: 'POST' });
+        renderAi(ai);
+      } catch (err) {
+        aiBlock.replaceChildren(
+          el('div', { class: 'ai-error', text: `${t('ai.failed')}: ${err.message}` })
+        );
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    },
+  });
+  if (listing.ai && listing.ai.verdict !== 'error') renderAi(listing.ai);
+
   const hideBtn = el('button', {
     class: `icon-btn hide ${listing.hidden ? 'active' : ''}`,
     title: listing.hidden ? t('actions.unhide') : t('actions.hide'),
@@ -172,7 +215,7 @@ function renderCard(listing) {
           title: t('actions.openIdealista'),
           text: listing.title ?? listing.idealistaId,
         }),
-        el('div', { class: 'card-actions' }, likeBtn, hideBtn)
+        el('div', { class: 'card-actions' }, likeBtn, aiBtn, hideBtn)
       ),
       el(
         'div',
@@ -183,6 +226,7 @@ function renderCard(listing) {
         badges
       ),
       routeDetail,
+      aiBlock,
       listing.features?.length
         ? el('div', { class: 'features', text: listing.features.join(' · ') })
         : null,
