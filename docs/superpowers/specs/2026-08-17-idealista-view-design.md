@@ -20,7 +20,7 @@ Short-term apartment hunt in Madrid, constrained by commute to Colegio Santa Mar
 ## Idealista findings (verified live on inmueble/112300072, Aug 2026)
 
 - Area search URL: `/en/areas/alquiler-viviendas/con-alquiler-temporal/mapa-google?shape=((...))` where shape is a Google encoded polyline (encode with `@mapbox/polyline`). `con-alquiler-temporal` path segment = short-term rental filter.
-- Listing coordinates: most listings hide the exact address ("for privacy reasons..."). The detail page HTML embeds a Google Static Maps config — `map: {center: "lat,lng", zoom, ...}` near `referencePictures` — giving an approximate zone center for every listing. `window.mapConfig.markerVisible` is a precision enum (3 = approximate zone, no marker; other values = exact marker). `zoom` hints the zone size.
+- Listing coordinates: most listings hide the exact address ("for privacy reasons..."). Coordinates are NOT in the raw detail HTML — they are injected by JS on the `/inmueble/<id>/mapa` subpage (Google Static Maps config `center: "lat,lng"` + `zoom` appears in the rendered DOM). The scraper must render `/mapa` per listing (Playwright does this natively) and read the DOM. `markerVisible` enum observed live: 2 = street known but number hidden, 3 = district-level zone only; exact-marker value not yet observed on rentals. Verified samples: 112296589 → 40.4355570,-3.7029077 (mv 2); 112266437 → 40.4320687,-3.7053509 (mv 2); 112300072 → 40.4586404,-3.7970312 (mv 3).
 - Listing data: inline `var config` (propertyId, operation, typology) + `adMultimediasInfo` (title, price, features, photo URLs). The `*.properties` network requests are UI translation bundles — irrelevant.
 
 ## Architecture

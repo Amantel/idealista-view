@@ -91,20 +91,20 @@ async function main() {
     const s = stopById.get(stopId);
     if (!s) continue;
     const radius = budget * effWalkSpeed;
-    polys.push(circlePolygon({ lat: s.loc.coordinates[1], lng: s.loc.coordinates[0] }, radius, 24).geometry);
+    polys.push(circlePolygon({ lat: s.loc.coordinates[1], lng: s.loc.coordinates[0] }, radius, 24));
     kept += 1;
   }
   console.log(`   ${kept} stop circles + walk zone`);
-  const merged = unionPolygons(polys).map((p) => simplifyPolygon(p, 0.0006));
+  // unionPolygons/simplifyPolygon take and return bare [lng,lat] rings
+  const merged = unionPolygons(polys).map((ring) => simplifyPolygon(ring, 0.0006));
   console.log(`   union → ${merged.length} polygon(s)`);
 
   console.log('6/6 idealista URLs…');
   const urls = [];
   const rings = [];
-  for (const p of merged) {
-    const ring = p.geometry ? p.geometry.coordinates[0] : p.coordinates[0];
+  for (const ring of merged) {
     // idealista URLs get unwieldy past ~120 points; re-simplify harder if needed
-    const finalRing = ring.length > 120 ? simplifyRing(p, 0.0012) : ring;
+    const finalRing = ring.length > 120 ? simplifyPolygon(ring, 0.0012) : ring;
     rings.push(finalRing);
     urls.push(buildSearchUrl({ shape: finalRing, filters: search.idealistaFilters }));
   }
@@ -124,11 +124,6 @@ async function main() {
   console.log(`\nDone: ${urls.length} search URL(s) → data/searches.json`);
   for (const u of urls) console.log('  ' + u.slice(0, 110) + (u.length > 110 ? '…' : ''));
   await closeMongo();
-}
-
-function simplifyRing(poly, tolerance) {
-  const s = simplifyPolygon(poly, tolerance);
-  return s.geometry ? s.geometry.coordinates[0] : s.coordinates[0];
 }
 
 main().catch(async (e) => {

@@ -1,0 +1,57 @@
+/**
+ * Pure commute logic: pick the best route from a listing to the target and
+ * render it as human text. No I/O — testable.
+ */
+import { walkMinutes, haversineMeters } from '../lib/geo.js';
+import { t } from '../lib/i18n.js';
+
+/**
+ * @param {object} p
+ * @param {{lat,lng}} p.from - listing location
+ * @param {{lat,lng}} p.target - college location
+ * @param {Array} p.nearbyStops - [{stopId, loc, name, distMeters}] within reach
+ * @param {Map|object} p.stopTimes - stopId → {totalToCollegeMin, transfers, legs}
+ * @param {object} p.limits - {walkOnlyMaxMin, homeToStopWalkMaxMin, totalMaxMin}
+ * @param {object} [p.walkOpts]
+ * @returns {null | {totalMin, kind, legs, viaStop?}}
+ */
+export function bestCommute({ from, target, nearbyStops, stopTimes, limits, walkOpts }) {
+  const get = (id) => (stopTimes instanceof Map ? stopTimes.get(id) : stopTimes[id]);
+  const options = [];
+
+  const directMeters = haversineMeters(from, target);
+  const directMin = walkMinutes(directMeters, walkOpts);
+  if (directMin <= limits.walkOnlyMaxMin + 5) {
+    options.push({ totalMin: directMin, kind: 'walk', legs: [{ kind: 'walk', min: directMin }] });
+  }
+
+  for (const s of nearbyStops) {
+    const st = get(s.stopId);
+    if (!st) continue;
+    const toStopMin = walkMinutes(s.distMeters, walkOpts);
+    if (toStopMin > limits.homeToStopWalkMaxMin) continue;
+    options.push({
+      totalMin: Math.round(toStopMin + st.totalToCollegeMin),
+      kind: 'transit',
+      viaStop: s.name || s.stopId,
+      legs: [{ kind: 'walk', min: toStopMin }, ...st.legs],
+    });
+  }
+
+  if (!options.length) return null;
+  options.sort((a, b) => a.totalMin - b.totalMin);
+  return options[0];
+}
+
+/** «6 мин пешком → L4 ×3 → пересадка → 4 мин пешком = 17 мин», «~» if approx. */
+export function commuteText(commute, { approx = false } = {}) {
+  if (!commute) return null;
+  const parts = [];
+  for (const l of commute.legs) {
+    if (l.kind === 'walk') parts.push(`${Math.round(l.min)} ${t('listing.min')} ${t('listing.walk')}`);
+    else if (l.kind === 'ride') parts.push(`${l.line} ×${l.stopsCount}`);
+    else if (l.kind === 'transfer') parts.push(t('listing.transfer'));
+  }
+  const prefix = approx ? '~' : '';
+  return `${prefix}${parts.join(' → ')} = ${Math.round(commute.totalMin)} ${t('listing.min')}`;
+}
