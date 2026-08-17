@@ -1,0 +1,25 @@
+{
+  "name": "idealista-view",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "gtfs": "node src/gtfs/load-gtfs.js",
+    "zones": "node src/zones/build-zones.js",
+    "scrape": "node src/scraper/scrape.js",
+    "enrich": "node src/enrich/enrich.js",
+    "web": "node src/web/server.js",
+    "daily": "node src/scraper/scrape.js && node src/enrich/enrich.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@mapbox/polyline": "^1.2.1",
+    "@turf/turf": "^7.1.0",
+    "express": "^4.21.0",
+    "mongodb": "^6.9.0",
+    "playwright": "^1.48.0"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "key": "yermo",
+  "label": "Colegio Santa María de Yermo FESD",
+  "target": {
+    "name": "Colegio Santa María de Yermo FESD, C. de Gaztambide 91, Chamberí",
+    "lat": 40.444309,
+    "lng": -3.716918
+  },
+  "mode": "walk-and-transit",
+  "limits": {
+    "walkOnlyMaxMin": 20,
+    "totalMaxMin": 30,
+    "homeToStopWalkMaxMin": 10,
+    "collegeStopWalkMaxMin": 10,
+    "maxTransfers": 1,
+    "transferPenaltyMin": 4
+  },
+  "idealistaFilters": {
+    "operation": "alquiler-viviendas",
+    "shortTerm": true,
+    "priceMax": 2000,
+    "rooms": ["estudio", "1", "2"],
+    "bathsMin": 1
+  }
+}

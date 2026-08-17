@@ -1,0 +1,12 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: idealista-view-mongo
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - idealista-view-mongo-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  idealista-view-mongo-data:

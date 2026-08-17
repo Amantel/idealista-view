@@ -1,0 +1,26 @@
+{
+  "mongo": {
+    "url": "mongodb://127.0.0.1:27018",
+    "db": "idealista_view"
+  },
+  "web": {
+    "port": 3333
+  },
+  "ors": {
+    "apiKeyEnv": "ORS_API_KEY",
+    "baseUrl": "https://api.openrouteservice.org"
+  },
+  "walk": {
+    "speedMetersPerMin": 80,
+    "detourFactor": 0.75
+  },
+  "scraper": {
+    "profileDir": "~/.idealista-view-profile",
+    "maxTabs": 3,
+    "pauseMsMin": 2000,
+    "pauseMsMax": 5000
+  },
+  "gtfs": {
+    "feeds": []
+  }
+}
