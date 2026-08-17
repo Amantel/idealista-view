@@ -7,10 +7,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../lib/config.js';
+import { titleCaseName } from '../lib/text.js';
 
 const searches = JSON.parse(readFileSync(path.join(ROOT, 'data', 'searches.json'), 'utf8'));
 const s = searches[0];
 const target = s.config.target;
+for (const st of s.preview?.stops ?? []) st.name = titleCaseName(st.name);
 
 const zonesGeo = {
   type: 'FeatureCollection',

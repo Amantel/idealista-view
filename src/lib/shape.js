@@ -120,9 +120,13 @@ const BATH_TOKENS = {
  * @param {number} [opts.filters.bathsMin] - min bathrooms (1..3+), mapped to
  *   `un-bano` / `dos-banos-o-mas` / `tres-banos-o-mas` (assumed).
  * @param {string} [opts.locale='en'] - URL locale prefix ('' for Spanish).
+ * @param {'list' | 'map'} [opts.view='list'] - 'map' appends the `mapa-google`
+ *   segment (map-only page, results drawn as pins via JS — NO server-rendered
+ *   listing articles, so scrapers must use 'list'); 'list' returns the normal
+ *   paginated results page.
  * @returns {string} full URL.
  */
-export function buildSearchUrl({ shape, filters = {}, locale = 'en' }) {
+export function buildSearchUrl({ shape, filters = {}, locale = 'en', view = 'list' }) {
   if (shape == null) throw new TypeError('buildSearchUrl: shape is required');
 
   const shapeParam = Array.isArray(shape)
@@ -153,7 +157,10 @@ export function buildSearchUrl({ shape, filters = {}, locale = 'en' }) {
   if (locale) parts.push(locale);
   parts.push('areas', operationPath);
   if (tokens.length > 0) parts.push(`con-${tokens.join(',')}`);
-  parts.push('mapa-google');
+  if (view === 'map') parts.push('mapa-google');
 
-  return `${parts.join('/')}?shape=${shapeParam}`;
+  // The trailing slash is mandatory for the list view: without it idealista
+  // redirects to the homepage (verified live). The map view works without it.
+  const trail = view === 'map' ? '' : '/';
+  return `${parts.join('/')}${trail}?shape=${shapeParam}`;
 }

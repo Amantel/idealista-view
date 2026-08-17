@@ -51,7 +51,7 @@ test('buildSearchUrl composes path filters and shape param', () => {
     url,
     'https://www.idealista.com/en/areas/alquiler-viviendas/' +
       'con-alquiler-temporal,precio-hasta_2000,de-un-dormitorio,de-dos-dormitorios,estudios,dos-banos-o-mas/' +
-      `mapa-google?shape=${REF_ENCODED}`,
+      `?shape=${REF_ENCODED}`,
   );
 });
 
@@ -60,7 +60,7 @@ test('buildSearchUrl accepts a coords ring and omits empty filter segment', () =
   const url = buildSearchUrl({ shape: ring });
   assert.equal(
     url,
-    `https://www.idealista.com/en/areas/alquiler-viviendas/mapa-google?shape=${REF_ENCODED}`,
+    `https://www.idealista.com/en/areas/alquiler-viviendas/?shape=${REF_ENCODED}`,
   );
 });
 
@@ -68,6 +68,14 @@ test('buildSearchUrl: sale operation and Spanish locale', () => {
   const url = buildSearchUrl({ shape: REF_RAW, filters: { operation: 'sale' }, locale: '' });
   assert.equal(
     url,
-    `https://www.idealista.com/areas/venta-viviendas/mapa-google?shape=${REF_ENCODED}`,
+    `https://www.idealista.com/areas/venta-viviendas/?shape=${REF_ENCODED}`,
+  );
+});
+
+test('buildSearchUrl view:map appends the map-only page segment', () => {
+  const url = buildSearchUrl({ shape: REF_RAW, view: 'map' });
+  assert.equal(
+    url,
+    `https://www.idealista.com/en/areas/alquiler-viviendas/mapa-google?shape=${REF_ENCODED}`,
   );
 });
