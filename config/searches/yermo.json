@@ -16,10 +16,10 @@
     "transferPenaltyMin": 4
   },
   "idealistaFilters": {
-    "operation": "alquiler-viviendas",
+    "operation": "rent",
     "shortTerm": true,
     "priceMax": 2000,
-    "rooms": ["estudio", "1", "2"],
+    "rooms": [0, 1, 2],
     "bathsMin": 1
   }
 }
