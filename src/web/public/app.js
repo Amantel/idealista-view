@@ -63,14 +63,22 @@ function commuteBadge(listing, routeDetail) {
   }
   const approx = listing.locPrecision !== 'exact' ? '~' : '';
   const label = c.shortText ?? `${approx}${c.totalMin} ${t('listing.min')}`;
+  // color tier by door-to-door minutes; walk-only routes get their own glyph
+  const tier = c.totalMin <= 15 ? 'c-near' : c.totalMin <= 25 ? 'c-mid' : 'c-far';
+  const kind = c.kind === 'walk' ? 'k-walk' : 'k-transit';
+  const glyph = c.kind === 'walk' ? '🚶' : 'Ⓜ';
   return el('button', {
-    class: 'badge badge-commute badge-clickable',
-    title: c.text ?? '',
-    text: `⚡ ${label}`,
-    onclick: () => {
+    class: `badge badge-commute badge-clickable ${tier} ${kind}`,
+    title: c.text ?? t('listing.showRoute'),
+    'aria-expanded': 'false',
+    onclick: (e) => {
       routeDetail.hidden = !routeDetail.hidden;
+      e.currentTarget.setAttribute('aria-expanded', String(!routeDetail.hidden));
     },
-  });
+  },
+    el('span', { class: 'badge-glyph', 'aria-hidden': 'true', text: glyph }),
+    el('span', { text: label })
+  );
 }
 
 function isNew(listing) {
@@ -80,7 +88,13 @@ function isNew(listing) {
 
 function renderCard(listing) {
   const photo = listing.photos[0]
-    ? el('img', { class: 'card-photo', src: listing.photos[0], loading: 'lazy', alt: '' })
+    ? el('img', {
+        class: 'card-photo',
+        src: listing.photos[0],
+        loading: 'lazy',
+        referrerpolicy: 'no-referrer',
+        alt: '',
+      })
     : el('div', { class: 'card-photo card-photo-empty' });
 
   const routeDetail = el('div', { class: 'route-detail' },
@@ -231,14 +245,25 @@ function renderSearch(search) {
     );
   });
 
-  const urlList = el('ul', { class: 'url-list' });
+  // URLs are huge polygon links — collapse them into numbered chips.
+  const urlChips = el('div', { class: 'url-chips' });
+  const urlSummary = el('summary', { class: 'url-summary' });
   const showUrls = (urls) => {
-    urlList.replaceChildren();
-    for (const url of urls ?? []) {
-      urlList.append(
-        el('li', {}, el('a', { href: url, target: '_blank', rel: 'noopener', text: url }))
+    const list = urls ?? [];
+    urlSummary.textContent = `${t('filters.urls')} (${list.length})`;
+    urlChips.replaceChildren();
+    list.forEach((url, i) => {
+      urlChips.append(
+        el('a', {
+          class: 'url-chip',
+          href: url,
+          target: '_blank',
+          rel: 'noopener',
+          title: url,
+          text: String(i + 1),
+        })
       );
-    }
+    });
   };
   showUrls(search.idealistaUrls);
 
@@ -282,8 +307,7 @@ function renderSearch(search) {
       rebuildBtn,
       status
     ),
-    el('h3', { text: t('filters.urls') }),
-    urlList
+    el('details', { class: 'url-details' }, urlSummary, urlChips)
   );
 }
 
@@ -316,7 +340,10 @@ async function init() {
     loadListings();
   });
 
-  await Promise.all([loadListings(), loadSearches()]);
+  // loadSearches sets state.target (college coords) which renderCard needs
+  // for the Google Maps link — so it must finish before listings render.
+  await loadSearches();
+  await loadListings();
 }
 
 init().catch((err) => {

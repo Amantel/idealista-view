@@ -11,6 +11,7 @@ const STRINGS = {
     'listing.transfer': 'пересадка',
     'listing.min': 'мин',
     'listing.noCommute': 'маршрут не рассчитан',
+    'listing.showRoute': 'Показать маршрут',
     'list.empty': 'Пока пусто',
     'list.showHidden': 'Показывать скрытые',
     'list.sortLabel': 'Сортировка',

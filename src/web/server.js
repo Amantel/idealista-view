@@ -24,7 +24,7 @@ function trimListing(doc) {
     price: doc.price ?? null,
     features: doc.features ?? [],
     photos: (doc.photos ?? []).slice(0, 4),
-    description: (doc.description ?? '').slice(0, 300),
+    description: (doc.description ?? '').replace(/^class="comment">\s*/, '').slice(0, 300),
     locPrecision: doc.locPrecision ?? null,
     loc: doc.loc ?? null,
     commute: doc.commute ?? null,
