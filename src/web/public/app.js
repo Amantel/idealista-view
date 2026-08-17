@@ -145,6 +145,27 @@ function renderCard(listing) {
       })
     : null;
 
+  // In-card photo cycling: ‹ › arrows walk all photos without leaving the list.
+  let photoIdx = 0;
+  const cyclePhoto = (dir) => {
+    const n = listing.photos.length;
+    photoIdx = (photoIdx + dir + n) % n;
+    photo.src = listing.photos[photoIdx];
+    if (photoAlt) photoAlt.src = listing.photos[(photoIdx + 1) % n];
+  };
+  const photoNav = listing.photos.length > 1
+    ? [
+        el('button', {
+          class: 'photo-nav photo-prev', text: '‹', 'aria-label': 'prev',
+          onclick: (e) => { e.preventDefault(); cyclePhoto(-1); },
+        }),
+        el('button', {
+          class: 'photo-nav photo-next', text: '›', 'aria-label': 'next',
+          onclick: (e) => { e.preventDefault(); cyclePhoto(1); },
+        }),
+      ]
+    : [];
+
   const routeText = el('span', { text: listing.commute?.text ?? '' });
   const routeDetail = el('div', { class: 'route-detail' }, routeText);
   if (state.target && listing.loc?.coordinates) {
@@ -289,7 +310,7 @@ function renderCard(listing) {
   return el(
     'article',
     { class: `card ${listing.hidden ? 'is-hidden' : ''}` },
-    el('div', { class: 'card-media' }, photo, photoAlt, el('div', { class: 'card-actions' }, likeBtn, hideBtn)),
+    el('div', { class: 'card-media' }, photo, photoAlt, ...photoNav, el('div', { class: 'card-actions' }, likeBtn, hideBtn)),
     el(
       'div',
       { class: 'card-body' },

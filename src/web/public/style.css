@@ -891,3 +891,26 @@ input[type="checkbox"] {
 .ai-clock { font-variant-numeric: tabular-nums; color: var(--muted, #6b6b6b); }
 .ai-eta { color: var(--muted, #6b6b6b); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .ai-pulse { animation: none; } }
+
+/* in-card photo cycling */
+.photo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(20, 14, 8, 0.45);
+  color: #fff;
+  font: 600 18px/28px var(--body);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.card-media:hover .photo-nav { opacity: 1; }
+.photo-nav:hover { background: rgba(20, 14, 8, 0.7); }
+.photo-prev { left: 8px; }
+.photo-next { right: 8px; }
+/* arrows imply intent — don't crossfade to the alt photo while navigating */
+.card-media:has(.photo-nav:hover) .photo-alt { opacity: 0 !important; }
