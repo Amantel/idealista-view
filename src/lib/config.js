@@ -8,7 +8,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 export const ROOT = root;
 
 export function loadConfig() {
-  return JSON.parse(readFileSync(path.join(root, 'config', 'default.json'), 'utf8'));
+  const cfg = JSON.parse(readFileSync(path.join(root, 'config', 'default.json'), 'utf8'));
+  // Escape hatch for a DataDome-flagged browser profile: point the scraper at
+  // a fresh one without touching the config (solve the first captcha via
+  // `npm run scrape -- --login`).
+  if (process.env.IDEALISTA_PROFILE) cfg.scraper.profileDir = process.env.IDEALISTA_PROFILE;
+  return cfg;
 }
 
 export function loadSearch(key) {

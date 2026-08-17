@@ -80,6 +80,21 @@
   width: 84px;
 }
 
+.panel-rooms {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.panel-rooms label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  cursor: pointer;
+  font-size: 13px;
+}
+
 .panel-count {
   font-size: 12px;
   border-top: 1px dashed var(--line);

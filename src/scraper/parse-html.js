@@ -18,9 +18,25 @@ export function parseDetailHtml(html) {
   const price = parseInt(String(priceRaw).replace(/[^\d]/g, ''), 10);
   out.price = Number.isFinite(price) && price > 0 ? price : null;
 
-  out.photos = [...new Set(
-    [...html.matchAll(/"src"\s*:\s*"(https:\/\/img\d?\.idealista\.com\/[^"]+)"/g)].map((m) => m[1])
-  )].slice(0, 30);
+  // Gallery lives in an inline JS object literal (verified live on
+  // /en/inmueble/112296589/, Aug 2026): keys may be UNQUOTED
+  // (imageDataService:"https://img...") or quoted/escaped depending on the
+  // blob ({"src":...}, {\"src\":\"https:\/\/img...\"}). Key must end right at
+  // the colon so imageDataServiceWebp (webp duplicates) stays excluded.
+  // The same image appears in several size variants (WEB_DETAIL,
+  // WEB_DETAIL-M-L, WEB_DETAIL_TOP, ...) — dedupe by trailing filename,
+  // preferring the full-size WEB_DETAIL variant, keeping first-seen order.
+  const photoUrls = [...html.matchAll(/[{,\s]\\?"?(?:src|imageDataService)\\?"?\s*:\s*\\?"(https:(?:\\\/|\/){2}img\d*\.idealista\.com.*?)\\?"/g)]
+    .map((m) => m[1].replace(/\\\//g, '/'));
+  const byFile = new Map();
+  for (const u of photoUrls) {
+    const file = u.split('/').pop();
+    const prev = byFile.get(file);
+    if (prev == null || (!/\/blur\/WEB_DETAIL\//.test(prev) && /\/blur\/WEB_DETAIL\//.test(u))) {
+      byFile.set(file, u);
+    }
+  }
+  out.photos = [...byFile.values()].slice(0, 40);
 
   const featBlock = (html.match(/details-property_features[\s\S]{0,3000}?<\/ul>/) || [])[0] || '';
   out.features = [...featBlock.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)]

@@ -6,9 +6,37 @@
 const state = {
   includeHidden: false, // «скрытые» checkbox — mirrors the list page toggle
   priceMax: null, // client-side refilter, same semantics as the list page
+  rooms: null, // Set('estudio','1','2','3') or null = all — mirrors the list page
   listings: [],
   mapData: null,
 };
+
+/* Filter prefs are SHARED with the list page (same localStorage key):
+   change a filter on either page, the other picks it up on load.
+   Helpers mirror app.js — the pages are separate script files, no build step. */
+const PREFS_KEY = 'idealista-view.filters.v1';
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePrefs(patch) {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ ...(loadPrefs() ?? {}), ...patch }));
+  } catch { /* storage unavailable — filters just won't persist */ }
+}
+
+function listingRoomsKey(listing) {
+  const text = `${listing.title ?? ''} ${listing.features?.join(' ') ?? ''}`.toLowerCase();
+  if (/studio|estudio/.test(text)) return 'estudio';
+  const m = text.match(/(\d+)\s*(?:bed|dorm|hab)/);
+  return m ? String(Math.min(Number(m[1]), 9)) : null;
+}
 
 let map;
 let tiles;
@@ -141,6 +169,10 @@ function passesFilters(listing) {
   if (listing.hidden && !state.includeHidden) return false;
   if (state.priceMax != null && listing.price != null && listing.price > state.priceMax) {
     return false;
+  }
+  if (state.rooms && state.rooms.size > 0) {
+    const key = listingRoomsKey(listing);
+    if (key != null && !state.rooms.has(key)) return false;
   }
   return true;
 }
@@ -298,10 +330,34 @@ async function init() {
     state.includeHidden = e.target.checked;
     renderMarkers();
   });
-  document.getElementById('priceMax').addEventListener('input', (e) => {
+
+  // Seed price + rooms from the shared prefs, then keep them in sync on edit.
+  const prefs = loadPrefs();
+  const priceInput = document.getElementById('priceMax');
+  const roomBoxes = [...document.querySelectorAll('#roomsBoxes input')];
+  if (prefs?.priceMax != null) {
+    priceInput.value = prefs.priceMax;
+    state.priceMax = prefs.priceMax;
+  }
+  if (Array.isArray(prefs?.rooms) && prefs.rooms.length) {
+    for (const box of roomBoxes) box.checked = prefs.rooms.includes(box.value);
+    state.rooms = new Set(prefs.rooms);
+  }
+  renderMarkers();
+
+  priceInput.addEventListener('input', (e) => {
     state.priceMax = e.target.value === '' ? null : Number(e.target.value);
+    savePrefs({ priceMax: state.priceMax });
     renderMarkers();
   });
+  for (const box of roomBoxes) {
+    box.addEventListener('change', () => {
+      const checked = roomBoxes.filter((b) => b.checked).map((b) => b.value);
+      state.rooms = checked.length ? new Set(checked) : null;
+      savePrefs({ rooms: checked });
+      renderMarkers();
+    });
+  }
 
   // theme flip: swap Carto variant and repaint theme-colored layers
   darkQuery.addEventListener('change', () => {
