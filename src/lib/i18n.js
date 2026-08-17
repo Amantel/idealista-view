@@ -29,6 +29,8 @@ const STRINGS = {
     'ai.profileTitle': 'Профиль для AI-обзора',
     'ai.profileSave': 'Сохранить профиль',
     'ai.profileSaved': 'Сохранено',
+    'ai.running': '🤖 Смотрю объявление…',
+    'ai.takesTime': 'до 2 минут',
     'actions.likeOnIdealista': 'Открыть на idealista — лайк там, синк подтянет',
     'actions.hide': 'Скрыть',
     'actions.unhide': 'Вернуть',

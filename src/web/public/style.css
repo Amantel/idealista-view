@@ -737,3 +737,20 @@ input[type="checkbox"] {
 .ai-error { font-size: 13px; color: #a33; }
 
 .ai-profile-text { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border, #ccc); background: inherit; color: inherit; box-sizing: border-box; margin: 8px 0; }
+
+.ai-order-btn {
+  display: block;
+  margin: 6px 0;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--terra, #C2502B);
+  background: transparent;
+  color: var(--terra, #C2502B);
+  font: 600 13px/1.2 inherit;
+  cursor: pointer;
+}
+.ai-order-btn:hover { background: rgba(194, 80, 43, 0.08); }
+.ai-order-btn:disabled { opacity: 0.6; cursor: wait; }
+.ai-head { display: flex; gap: 10px; align-items: center; }
+.ai-redo { background: none; border: none; color: var(--muted, #6b6b6b); font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+.ai-redo:disabled { cursor: wait; opacity: 0.6; }
