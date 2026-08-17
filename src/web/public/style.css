@@ -222,10 +222,44 @@ input[type="checkbox"] {
 /* ---------- filters panel ---------- */
 
 .filters {
-  padding: 20px clamp(16px, 4vw, 36px) 0;
-  max-width: 1040px;
+  padding: 20px clamp(16px, 3vw, 36px) 0;
+  max-width: 1720px;
   margin: 0 auto;
   width: 100%;
+}
+
+/* AI profile: a proper card, not a shy details line. */
+.ai-profile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.ai-profile::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--verd, #2F7D5D);
+}
+.ai-profile > summary {
+  cursor: pointer;
+  font: 600 11px/1.4 var(--display, inherit);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--verd, #2F7D5D);
+  list-style-position: inside;
+}
+.ai-profile > summary::after {
+  content: ' — что модель знает о нас при обзоре';
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .search-block {
@@ -370,13 +404,21 @@ input[type="checkbox"] {
 /* ---------- listing cards ---------- */
 
 .list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 16px;
-  padding: 18px clamp(16px, 4vw, 36px) 64px;
-  max-width: 1040px;
+  padding: 18px clamp(16px, 3vw, 36px) 64px;
+  max-width: 1720px;
   margin: 0 auto;
   width: 100%;
+}
+
+/* Two columns as soon as the viewport allows two readable cards. */
+@media (min-width: 1180px) {
+  .list {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
 }
 
 .empty {
@@ -731,7 +773,25 @@ input[type="checkbox"] {
 .like-indicator { cursor: default; display: inline-flex; align-items: center; justify-content: center; }
 
 .ai-btn { font-size: 14px; }
-.ai-result { margin: 4px 0; }
+/* AI verdict must read as OUR voice, clearly separated from listing text:
+   tinted panel, terracotta spine, robot label. */
+.ai-result {
+  margin: 8px 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--terra, #C2502B);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--terra, #C2502B) 7%, transparent);
+  position: relative;
+}
+.ai-result::before {
+  content: 'AI · наш обзор';
+  display: block;
+  font: 600 10px/1 var(--display, inherit);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--terra, #C2502B);
+  margin-bottom: 8px;
+}
 .ai-summary { font-size: 14px; margin-top: 4px; }
 .ai-flags { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted, #6b6b6b); }
 .ai-error { font-size: 13px; color: #a33; }
