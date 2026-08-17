@@ -13,7 +13,7 @@
     "enrich": "node src/enrich/enrich.js",
     "web": "node src/web/server.js",
     "daily": "node src/scraper/scrape.js && node src/enrich/enrich.js",
-    "test": "node --test test/"
+    "test": "node --test 'test/*.test.js'"
   },
   "dependencies": {
     "@mapbox/polyline": "^1.2.1",
